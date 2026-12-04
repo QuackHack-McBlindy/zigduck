@@ -60,7 +60,7 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
 
 ```markdown
 📁 zigduck/
-├──  flake.nix         
+├── ❄️ flake.nix         
 ├── 📝 README.md
 ├── 📝 CHANGELOG.md
 ├── 📝 CONTRIBUTING.md                      # guidelines / templates for contributions
@@ -70,74 +70,74 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
 │       └── 📝 wiki.yml                     # docs workflow 
 │     
 ├── 📁 types/           # NixOS types modules   
-│   └──  automation-action.nix            # 
-│   └──  condition.nix                    #
-│   └──  device-state-changed.nix         #
-│   └──  room.nix                         #
-│   └──  scraper.nix                      #
-│   └──  status-card.nix                  #
+│   └── ❄️ automation-action.nix            # 
+│   └── ❄️ condition.nix                    #
+│   └── ❄️ device-state-changed.nix         #
+│   └── ❄️ room.nix                         #
+│   └── ❄️ scraper.nix                      #
+│   └── ❄️ status-card.nix                  #
 │   
 │    𝑴𝑶𝑫𝑼𝑳𝑬𝑺
 ├── 📁 modules/            # NixOS modules - what services run
-│   ├──  zigduck.nix                      # Main daemon
-│   ├──  dashboard.nix                    # Web dashboard / API
-│   ├──  tv.nix                           # TV control
-│   ├──  cards.nix                        # Dashboard cards
+│   ├── ❄️ zigduck.nix                      # Main daemon
+│   ├── ❄️ dashboard.nix                    # Web dashboard / API
+│   ├── ❄️ tv.nix                           # TV control
+│   ├── ❄️ cards.nix                        # Dashboard cards
 │   │
 │   ├── 📁 grammar/        # Natural-language grammar
-│   │   ├──  lib.nix                      #   Grammar library
+│   │   ├── ❄️ lib.nix                      #   Grammar library
 │   │   ├── 📁 en/         #   English
-│   │   │   └──  words.nix                #     english common words / numbers
+│   │   │   └── ❄️ words.nix                #     english common words / numbers
 │   │   │
 │   │   └── 📁 sv/         #   Swedish
-│   │       ├──  words.nix                #      swedish common words / numbers
-│   │       └──  automate.nix             #     grammar for automate script.
+│   │       ├── ❄️ words.nix                #      swedish common words / numbers
+│   │       └── ❄️ automate.nix             #     grammar for automate script.
 │   │   └── 📁 .../        #   More languages
 │   │
 │   └── 📁 scripts/        # Natural-language automations
-│       ├──  lib.nix                      #   Script helpers
+│       ├── ❄️ lib.nix                      #   Script helpers
 │       │
 │       ├── 📁 core/       #   Core scripts
-│       │   ├──  automate.nix             #     `automate` commands
-│       │   ├──  chain.nix                #     `chain` commands
-│       │   ├──  if.nix                   #     `if` commands
-│       │   ├──  loop.nix                 #     `loop` commands
-│       │   ├──  while.nix                #     `while` commands
-│       │   ├──  wait.nix                 #     `wait` commands
-│       │   └──  until.nix                #     `until` commands
+│       │   ├── ❄️ automate.nix             #     `automate` commands
+│       │   ├── ❄️ chain.nix                #     `chain` commands
+│       │   ├── ❄️ if.nix                   #     `if` commands
+│       │   ├── ❄️ loop.nix                 #     `loop` commands
+│       │   ├── ❄️ while.nix                #     `while` commands
+│       │   ├── ❄️ wait.nix                 #     `wait` commands
+│       │   └── ❄️ until.nix                #     `until` commands
 │       │
 │       ├── 📁 media/      #   zigduck-tv & zigduck-epg
 │       │
 │       ├── 📁 misc/       #   Misc voice control commands
-│       │   ├──  alarms.nix               #   full zigduck cli controller 
-│       │   └──  timer.nix                #   State queries
+│       │   ├── ❄️ alarms.nix               #   full zigduck cli controller 
+│       │   └── ❄️ timer.nix                #   State queries
 │       │
 │       └── 📁 zigbee/     #   zigduck-cli
-│           ├──  house.nix                #   full zigduck cli controller 
-│           ├──  state.nix                #   State queries
-│           ├──  countdown.nix            #   shutdown counter
-│           └──  compare.nix              #   compare metrics queries
+│           ├── ❄️ house.nix                #   full zigduck cli controller 
+│           ├── ❄️ state.nix                #   State queries
+│           ├── ❄️ countdown.nix            #   shutdown counter
+│           └── ❄️ compare.nix              #   compare metrics queries
 │
 │   𝑶𝑷𝑻𝑰𝑶𝑵𝑺
 ├── 📁 options/            # NixOS options - how it's configured
-│   ├──  devices.nix
-│   ├──  rooms.nix
-│   ├──  presence.nix
-│   ├──  dashboard.nix
-│   ├──  tv.nix
-│   ├──  https.nix                        
+│   ├── ❄️ devices.nix
+│   ├── ❄️ rooms.nix
+│   ├── ❄️ presence.nix
+│   ├── ❄️ dashboard.nix
+│   ├── ❄️ tv.nix
+│   ├── ❄️ https.nix                        
 │   └── 📁 zigbee/         # Coordinator, automations, scenes, dimmer, …
-        ├──  automations.nix              
-        ├──  coordinator.nix              
-        ├──  devices.nix                  
-        ├──  dimmer.nix                   
-        ├──  hue-sync-box.nix             
-        ├──  livingScenes.nix             
-        ├──  mosquitto.nix                
-        ├──  motion.nix                   
-        ├──  no-motion.nix                
-        ├──  scenes.nix                   
-        └──  zigbee.nix                    
+        ├── ❄️ automations.nix              
+        ├── ❄️ coordinator.nix              
+        ├── ❄️ devices.nix                  
+        ├── ❄️ dimmer.nix                   
+        ├── ❄️ hue-sync-box.nix             
+        ├── ❄️ livingScenes.nix             
+        ├── ❄️ mosquitto.nix                
+        ├── ❄️ motion.nix                   
+        ├── ❄️ no-motion.nix                
+        ├── ❄️ scenes.nix                   
+        └── ❄️ zigbee.nix                    
 │
 │   𝑷𝑨𝑪𝑲𝑨𝑮𝑬𝑺
 ├── 📁 packages/           # Buildable artifacts
