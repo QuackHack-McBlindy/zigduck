@@ -8,6 +8,39 @@ use crate::domain::Device;
 use crate::state::ZigduckState;
 
 impl ZigduckState {
+    pub fn get_device_property(
+        &self,
+        device: &str,
+        property: &str,
+    ) -> Option<serde_json::Value> {
+        let raw = self.get_state(device, property)?;
+        Some(
+            serde_json::from_str::<serde_json::Value>(&raw)
+                .unwrap_or(serde_json::Value::String(raw)),
+        )
+    }
+    
+    pub fn is_any_light_on(&self) -> bool {
+        self.devices.iter().any(|(name, d)| {
+            matches!(d.device_type.as_str(), "light" | "hue_light")
+                && self
+                    .get_state(name, "state")
+                    .map(|s| s.eq_ignore_ascii_case("on"))
+                    .unwrap_or(false)
+        })
+    }
+    
+    pub fn is_any_light_on_in_room(&self, room: &str) -> bool {
+        self.devices.iter().any(|(name, d)| {
+            d.room.eq_ignore_ascii_case(room)
+                && matches!(d.device_type.as_str(), "light" | "hue_light")
+                && self
+                    .get_state(name, "state")
+                    .map(|s| s.eq_ignore_ascii_case("on"))
+                    .unwrap_or(false)
+        })
+    }
+    
     pub fn update_device_state(
         &self,
         device: &str,

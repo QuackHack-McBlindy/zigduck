@@ -6,6 +6,7 @@
   ...
 } : with lib;
 let
+  Types = import ./../types { inherit lib; };
   cfg = config.services.zigduck;
   house = config.house;
   zigduckPkgs = self.inputs.zigduck.packages.${pkgs.system};
@@ -73,8 +74,24 @@ let
     { friendly_name = dev.friendly_name; }
     // lib.optionalAttrs (!dev.enable) { disabled = true; }
   ) (lib.filterAttrs (_: dev: dev.type != "hue_light") zigbeeDevices);
-
-  automationsJSON = builtins.toJSON house.zigbee.automations;
+ 
+  sanitizeAutomations = automations:
+    let
+      sanitizeOne = a:
+        a // {
+          conditions = map Types.conditionToJson (a.conditions or []);
+        };
+    in
+    automations // {
+      mqtt_triggered =
+        lib.mapAttrs (_: sanitizeOne) automations.mqtt_triggered;
+      time_based =
+        lib.mapAttrs (_: sanitizeOne) automations.time_based;
+      presence_based =
+        lib.mapAttrs (_: sanitizeOne) automations.presence_based;
+    };
+  
+  automationsJSON = builtins.toJSON (sanitizeAutomations house.zigbee.automations);
   automationsFile = pkgs.writeText "automations.json" automationsJSON;
 
   devices-json = pkgs.writeText "devices.json" deviceMeta;
@@ -410,7 +427,7 @@ in {
 
     (mkIf (cfg.enable || cfg.cli.enable) {
       environment.systemPackages = [ zigduckPkgs.zigduck-cli ];
-
+      
       environment.etc."zigduck/config.json".source = zigduckConfigFile;
       environment.etc."zigduck/devices.json".source = devices-json;
       environment.etc."zigduck/automations.json".source = automationsFile;

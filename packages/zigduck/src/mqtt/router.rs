@@ -247,6 +247,7 @@ impl ZigduckState {
                 }
             }
 
+            
             // 🦆 says ⮞ 🕵️ MOTION SENSORS
             if let Some(occupancy) = data["occupancy"].as_bool() {
                 let prev_occ = self
@@ -254,38 +255,11 @@ impl ZigduckState {
                     .read()
                     .ok()
                     .and_then(|t| t.last_occupancy.get(device_name).copied());
-                let fresh = match data["last_seen"].as_str() {
-                    Some(s) => chrono::DateTime::parse_from_rfc3339(s)
-                        .map(|dt| {
-                            let age = chrono::Utc::now()
-                                .signed_duration_since(dt.with_timezone(&chrono::Utc))
-                                .num_seconds();
-                            age < 120 && age > -120
-                        })
-                        .unwrap_or(true),
-                    None => true,
-                };
                 let edge = prev_occ != Some(occupancy);
                 if let Ok(mut t) = self.motion_tracker.write() {
                     t.last_occupancy.insert(device_name.to_string(), occupancy);
                 }
-                let repeat = !edge && prev_occ.is_some();
-                let stale = !fresh;
-                if repeat {
-                    dt_debug!(
-                        "repeat occupancy={} for {} - ignoring",
-                        occupancy,
-                        device_name
-                    );
-                } else if stale {
-                    dt_debug!(
-                        "stale occupancy={} for {} (last_seen={:?}) - ignoring",
-                        occupancy,
-                        device_name,
-                        data["last_seen"]
-                    );
-                }
-                if occupancy && !stale {
+                if occupancy {
                     let ts = SystemTime::now()
                         .duration_since(UNIX_EPOCH)
                         .unwrap()
@@ -293,10 +267,10 @@ impl ZigduckState {
                     self.update_motion_tracker(device_name);
                     self.update_device_state("apartment", "last_motion", &ts.to_string())?;
                 }
-
-                if occupancy && !repeat && !stale {
+            
+                if occupancy {
                     dt_debug!("🕵️ Motion in {} {}", device_name, room);
-
+            
                     let state_clone = self.clone();
                     let dev = device_name.to_string();
                     let r = room.to_string();
@@ -308,7 +282,7 @@ impl ZigduckState {
                             dt_warning!("motion_detected automation failed: {}", e);
                         }
                     });
-
+            
                     if self.is_dark_time() {
                         if let Some(existing_timer) = self.motion_timers.remove(&room) {
                             existing_timer.abort();
@@ -318,9 +292,7 @@ impl ZigduckState {
                         if !self.has_motion_automation_for_room(&room) {
                             self.room_lights_on(&room).await?;
                         }
-                    } else {
-                        dt_debug!("❌ Daytime - no lights activated by motion.");
-                    }
+                    } else { dt_debug!("❌ Daytime - no lights activated by motion."); }
                 } else if !occupancy && edge {
                     dt_debug!("🛑 No more motion in {} {}", device_name, room);
                     let state_clone = self.clone();
@@ -346,7 +318,7 @@ impl ZigduckState {
                                 room,
                                 transition_secs
                             );
-
+            
                             if let Err(e) = self
                                 .room_lights_off_with_transition(&room, transition_secs)
                                 .await
@@ -386,6 +358,9 @@ impl ZigduckState {
                     }
                 }
             }
+            
+
+
 
             // 🦆 says ⮞ 💧 WATER SENSORS
             if data["water_leak"].as_bool() == Some(true)

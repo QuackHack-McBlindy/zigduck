@@ -6,7 +6,7 @@
 } : let
   inherit (lib) mkOption mkEnableOption types;
   cfg = config.services.zigduck;
-  Types = import ./types.nix { inherit lib; };
+  Types = import ./../types { inherit lib; };
 in {
 
   options.services.zigduck = {

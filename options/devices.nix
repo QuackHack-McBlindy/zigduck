@@ -5,7 +5,7 @@
   ...
 } : let
   inherit (lib) mkOption types mkEnableOption;
-  Types = import ./types.nix { inherit lib; };
+  Types = import ./../types { inherit lib; };
 in {
   options.house.devices = mkOption {
     type = lib.types.attrsOf (lib.types.submodule {
@@ -39,7 +39,7 @@ in {
               endpoint = lib.mkOption {
                 type = lib.types.nullOr lib.types.str;
                 description = ''
-                  State endpoint — must return JSON data.
+                  State endpoint - must return JSON data.
                   Zigduck refetches this after every control
                   action so the frontend reflects the new value immediately
                   without waiting for the next MQTT publish.
@@ -56,7 +56,7 @@ in {
                   Interval, in seconds, between automatic refreshes of the JSON
                   fetched from `state.endpoint`.
 
-                  Set to `null` to disable automatic polling — the endpoint will
+                  Set to `null` to disable automatic polling - the endpoint will
                   then only be fetched on demand (e.g. immediately after a
                   control action is triggered from the frontend).
                 '';

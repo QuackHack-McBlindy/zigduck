@@ -301,6 +301,21 @@ impl ZigduckState {
             }
         }
 
+        {
+            let motion_sensor_names: Vec<String> = devices
+                .iter()
+                .filter(|(_, d)| d.device_type.contains("motion"))
+                .map(|(name, _)| name.clone())
+                .collect();
+
+            let startup_time = SystemTime::now();
+            if let Ok(mut t) = motion_tracker.write() {
+                for sensor in motion_sensor_names {
+                    t.last_motion.insert(sensor, startup_time);
+                }
+            }
+        }
+
         let presence_state = Arc::new(RwLock::new(
             device_states
                 .read()

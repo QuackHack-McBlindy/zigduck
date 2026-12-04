@@ -9,12 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added `conditionType` type and introduce a handful of new conditions for automations.
+- New package: `zigduck-qt` - Qt desktop application
+- New option: `house.zigbee.livingScenes` - give it `colors`, `interval` and `devices` to make rooms come to life.
+
 ### Changed
 
-### Fixed
+- Moved and split: `options/types.nix` > `types/`.
+- Seed `motion_tracker.last_motion` every motion sensor with the current time. 
+
+### Fixed  
 
 ### Removed
 
+- Removed `repeat`, `stale` from `zigduck` Rust binary.
 
 ## [0.2.17] - 2026-11-26
 
