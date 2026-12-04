@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dependencies = ["PySide6>=6.5", "qasync>=0.27"]
 
 [project.scripts]
-zigduck-dashboard = "zigduck_qt.__main__:main"
+zigduck-qt = "zigduck_qt.__main__:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["zigduck_qt"]

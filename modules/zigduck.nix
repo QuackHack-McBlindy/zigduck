@@ -426,7 +426,7 @@ in {
     })
 
     (mkIf (cfg.enable || cfg.cli.enable) {
-      environment.systemPackages = [ zigduckPkgs.zigduck-cli ];
+      environment.systemPackages = [ zigduckPkgs.zigduck-cli zigduckPkgs.zigduck-qt  ];
       
       environment.etc."zigduck/config.json".source = zigduckConfigFile;
       environment.etc."zigduck/devices.json".source = devices-json;

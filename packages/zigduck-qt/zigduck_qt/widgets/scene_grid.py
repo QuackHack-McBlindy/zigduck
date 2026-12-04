@@ -28,10 +28,12 @@ class SceneGrid(QWidget):
             return
 
         for i, name in enumerate(names):
-            btn = self._make_scene_button(name, colors.get(name, []), dark.get(name, False))
+            btn = self._make_scene_button(
+                name, colors.get(name, []), dark.get(name, False))
             self._grid.addWidget(btn, i // 2, i % 2)
 
-    def _make_scene_button(self, name: str, palette: list[str], is_dark: bool) -> QPushButton:
+    def _make_scene_button(self, name: str, palette: list[str],
+                           is_dark: bool) -> QPushButton:
         btn = QPushButton(name)
         btn.setCursor(Qt.PointingHandCursor)
         btn.setMinimumHeight(46)
@@ -45,11 +47,16 @@ class SceneGrid(QWidget):
         if len(palette) == 1:
             bg = f"background-color: {palette[0]};"
         else:
+            # Positions MUST be in [0, 1], not percentages. Use fractions.
+            n = len(palette) - 1
             stops = ", ".join(
-                f"stop:{i * 100 / max(len(palette) - 1, 1):.1f}% {c}"
+                f"stop:{i / n:.3f} {c}"
                 for i, c in enumerate(palette)
             )
-            bg = f"background: qlineargradient(x1:0, y1:0, x2:1, y2:0, {stops});"
+            bg = (
+                f"background: qlineargradient("
+                f"x1:0, y1:0, x2:1, y2:0, {stops});"
+            )
 
         btn.setStyleSheet(
             f"QPushButton {{ {bg} color: {text_color};"
@@ -57,5 +64,6 @@ class SceneGrid(QWidget):
             f" padding: 10px; font-weight: 600; }}"
             f"QPushButton:hover {{ border: 2px solid rgba(255,255,255,0.55); }}"
         )
-        btn.clicked.connect(lambda _=False, n=name: self.scene_selected.emit(n))
+        btn.clicked.connect(
+            lambda _=False, n=name: self.scene_selected.emit(n))
         return btn

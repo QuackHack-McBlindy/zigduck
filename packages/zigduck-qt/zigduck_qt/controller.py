@@ -5,20 +5,14 @@ import shutil
 import sys
 from datetime import datetime
 
-from .config import (
-    load_base_topic, load_device_meta, load_devices_json,
-    load_house_devices, load_room_meta, load_scenes,
-    load_tv_icons, load_tvs,
-)
-
 from PySide6.QtCore import QObject, Signal, QUrl
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest
 
 from .cli import CliError, run_cli, run_cmd
 from .config import (
-    load_base_topic, load_device_meta, load_house_devices,
-    load_room_meta, load_scenes, load_tv_icons, load_tvs,
-    resolve_path,
+    load_base_topic, load_device_meta, load_devices_json,
+    load_house_devices, load_room_meta, load_scenes,
+    load_tv_icons, load_tvs, resolve_path,
 )
 from .utils import LIGHT_TYPES, ONOFF_TYPES, ROOM_ORDER, sort_devices
 from .yo import clean_cli_output, parse_yo_block
@@ -190,10 +184,9 @@ class Controller(QObject):
             except Exception:
                 pass
 
-            
             merged = [*load_house_devices(), *devices, *load_tvs()]
             device_cfg = load_devices_json()
-            
+
             for d in merged:
                 fn = d.get("friendly_name")
                 cfg = device_cfg.get(fn)
@@ -209,11 +202,8 @@ class Controller(QObject):
 
                 if cfg.get("controls") and not d.get("controls"):
                     d["controls"] = cfg["controls"]
-            
+
             self._devices = merged
-            
-
-
             self._states = states
             self._notifications = notif_arr
 
@@ -223,17 +213,17 @@ class Controller(QObject):
             except Exception:
                 self._cards = []
 
-                self._scenes = load_scenes()
-                self._room_meta = load_room_meta()
-                self._base_topic = load_base_topic()
+            self._scenes = load_scenes()
+            self._room_meta = load_room_meta()
+            self._base_topic = load_base_topic()
 
-                print(
-                    f"Zigduck[scenes]: {len(self._scenes.get('names', []))} "
-                    f"names · room_meta: {list(self._room_meta.keys())} "
-                    f"· cards: {len(self._cards)} · base_topic: {self._base_topic}",
-                    file=sys.stderr,                
-                )
-                
+            print(
+                f"Zigduck[scenes]: {len(self._scenes.get('names', []))} "
+                f"names · room_meta: {list(self._room_meta.keys())} "
+                f"· cards: {len(self._cards)} · base_topic: {self._base_topic}",
+                file=sys.stderr,
+            )
+
             if not self._device_meta_loaded:
                 self._device_meta = load_device_meta()
                 self._device_meta_loaded = True
