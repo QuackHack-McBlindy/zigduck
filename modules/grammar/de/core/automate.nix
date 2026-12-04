@@ -29,18 +29,18 @@ in {
         { "in" = "down_press_release";                                            out = "down_press_release"; }
       ];
 
-      # Rooms — reuse the existing list; no duplication
+      # Rooms - reuse the existing list; no duplication
       dimmer_room.values = de.rooms;
       door_room.values   = de.rooms;
       motion_room.values = de.rooms;
 
-      # Door event — canonicalise to what room_actions expects
+      # Door event - canonicalise to what room_actions expects
       door_event.values = [
         { "in" = "öffnet sich|wurde geöffnet|geöffnet"; out = "door_opened"; }
         { "in" = "schließt sich|wurde geschlossen|geschlossen"; out = "door_closed"; }
       ];
 
-      # Schedule days — sv should already have this; if not, inline
+      # Schedule days - sv should already have this; if not, inline
       schedule_days.values = [
         { "in" = "werktags|an Werktagen|Mo-Fr";                  out = "mon,tue,wed,thu,fri"; }
         { "in" = "am Wochenende|am Wochenende|an Wochenenden|Sa-So";               out = "sat,sun"; }
@@ -54,7 +54,7 @@ in {
         { "in" = "sonntags|jeden Sonntag|So";   out = "sun"; }
       ];
 
-      # Events — canonical names matching your global_actions / presence keys
+      # Events - canonical names matching your global_actions / presence keys
       event.values = [
         { "in" = "der Wasser-Alarm schlägt an|Wasser tritt aus|es tritt Wasser aus"; out = "leak_detected"; }
         { "in" = "der Rauchmelder schlägt Alarm|es brennt|Feuer";                  out = "smoke_detected"; }

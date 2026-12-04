@@ -1,0 +1,298 @@
+QMainWindow, QWidget {
+    background-color: #1e1f22;
+    color: #e6e6e6;
+    font-family: 'Inter', 'Cantarell', 'Segoe UI', sans-serif;
+    font-size: 13px;
+}
+
+#topBar {
+    background-color: #232428;
+    border-bottom: 1px solid #2e2f34;
+}
+#appTitle {
+    font-size: 17px;
+    font-weight: 700;
+    color: #ffffff;
+}
+#topbarBtn {
+    background-color: #2e2f34;
+    color: #e6e6e6;
+    border: 1px solid #3a3b40;
+    border-radius: 6px;
+    padding: 6px 14px;
+}
+#topbarBtn:hover { background-color: #3a3b40; }
+
+QLineEdit {
+    background-color: #2a2b30;
+    border: 1px solid #3a3b40;
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: #e6e6e6;
+}
+QLineEdit:focus { border-color: #3584e4; }
+
+#leftRail {
+    background-color: #1a1b1e;
+    border-right: 1px solid #2e2f34;
+}
+#centerPanel {
+    background-color: #1e1f22;
+}
+#rightPanel {
+    background-color: #1a1b1e;
+    border-left: 1px solid #2e2f34;
+}
+
+#sectionLabel {
+    color: #8a8d93;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 4px 2px;
+}
+#centerTitle {
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffffff;
+    padding-bottom: 6px;
+}
+
+#roomButton {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    text-align: left;
+    padding: 0;
+}
+#roomButton:hover { background-color: #2a2b30; }
+#roomButton[selected="true"] {
+    background-color: rgba(53, 132, 228, 0.22);
+    border-color: #3584e4;
+}
+#roomButtonLabel { color: #e6e6e6; font-weight: 500; }
+#roomButtonSub { color: #8a8d93; font-size: 11px; }
+
+#deviceCard {
+    background-color: #26272b;
+    border: 1px solid #313236;
+    border-radius: 10px;
+}
+#deviceCard:hover {
+    border-color: #4a4b52;
+    background-color: #2b2c31;
+}
+#deviceCard[offline="true"] {
+    background-color: rgba(243, 156, 18, 0.08);
+    border-color: rgba(243, 156, 18, 0.35);
+}
+#deviceCardName {
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 14px;
+}
+#deviceCardValue {
+    color: #e6e6e6;
+    font-size: 20px;
+    font-weight: 700;
+}
+#deviceCardWarn {
+    color: #f39c12;
+    font-size: 11px;
+}
+#deviceCardBadges {
+    color: #8a8d93;
+    font-size: 11px;
+}
+
+#togglePillOn {
+    background-color: rgba(53, 132, 228, 0.85);
+    color: #ffffff;
+    border: 1px solid #3584e4;
+    border-radius: 13px;
+    padding: 2px 18px;
+    font-weight: 600;
+}
+#togglePillOff {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #e6e6e6;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 13px;
+    padding: 2px 18px;
+    font-weight: 600;
+}
+
+#cardRow {
+    background-color: #26272b;
+    border: 1px solid #313236;
+    border-radius: 6px;
+}
+#cardRow:hover { background-color: #2b2c31; }
+#cardRowTitle { color: #e6e6e6; font-weight: 500; }
+#cardRowValue { color: #ffffff; font-weight: 700; }
+
+#detailTitle {
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 700;
+}
+#detailMuted { color: #8a8d93; font-size: 12px; }
+#detailValue {
+    color: #e6e6e6;
+    font-family: monospace;
+    font-size: 12px;
+}
+
+#emptyHint {
+    color: #8a8d93;
+    font-style: italic;
+    padding: 12px;
+}
+
+#statusBar {
+    background-color: #16171a;
+    color: #8a8d93;
+    padding: 4px 12px;
+    font-size: 11px;
+    border-top: 1px solid #2e2f34;
+}
+
+QScrollArea { border: none; }
+QScrollBar:vertical {
+    background: transparent;
+    width: 8px;
+    margin: 0;
+}
+QScrollBar::handle:vertical {
+    background: #3a3b40;
+    border-radius: 4px;
+    min-height: 24px;
+}
+QScrollBar::handle:vertical:hover { background: #4a4b52; }
+QScrollBar::add-line, QScrollBar::sub-line { height: 0; }
+
+#roomStrip {
+    background-color: #1a1b1e;
+    border-bottom: 1px solid #2e2f34;
+}
+#roomIcon {
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 20px;
+    font-size: 18px;
+    padding: 0;
+}
+#roomIcon:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.28);
+}
+#roomIcon[selected="true"] {
+    background-color: rgba(53, 132, 228, 0.35);
+    border: 2px solid #3584e4;
+}
+
+#brightnessBar {
+    background-color: #232428;
+    border-bottom: 1px solid #2e2f34;
+}
+#brightnessLabel {
+    color: #e6e6e6;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+#iconBtn {
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 6px;
+    color: #e6e6e6;
+    font-size: 15px;
+}
+#iconBtn:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.28);
+}
+
+#statusInfo {
+    color: #8a8d93;
+    font-size: 12px;
+    padding-right: 6px;
+}
+
+QSlider::groove:horizontal {
+    background: #2a2b30;
+    height: 4px;
+    border-radius: 2px;
+}
+QSlider::sub-page:horizontal {
+    background: #3584e4;
+    border-radius: 2px;
+}
+QSlider::handle:horizontal {
+    background: #3584e4;
+    width: 14px;
+    margin: -6px 0;
+    border-radius: 7px;
+}
+QSlider::handle:horizontal:hover {
+    background: #4a9af0;
+}
+
+#syncSection {
+    background-color: rgba(139, 92, 246, 0.10);
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    border-radius: 8px;
+}
+#syncTitle {
+    background: transparent;
+    border: none;
+    color: #e6e6e6;
+    font-weight: 700;
+    text-align: left;
+}
+
+#controlRow {
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+}
+#alarmTime {
+    font-weight: 700;
+    font-size: 14px;
+}
+
+QPushButton[active="true"] {
+    background-color: #8b5cf6;
+    color: #000;
+    font-weight: 700;
+    border: 1px solid #8b5cf6;
+    border-radius: 6px;
+}
+QPushButton[active="false"] {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #e6e6e6;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+}
+
+#chatUser {
+    background-color: #2ecc71;
+    color: #000;
+    padding: 8px 12px;
+    border-radius: 14px;
+}
+#chatBot {
+    background-color: #3498db;
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 14px;
+}
+#chatMeta {
+    color: #8a8d93;
+    font-size: 11px;
+}
+#chatCommand {
+    color: #9ecbff;
+    font-family: monospace;
+    font-size: 11px;
+}

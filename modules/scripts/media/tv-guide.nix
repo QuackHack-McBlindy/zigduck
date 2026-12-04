@@ -22,7 +22,7 @@ in {
       jsonFilePath="''${jsonFilePath:-$HOME/epg.json}"
 
       if [ ! -f "$jsonFilePath" ]; then
-        echo "EPG not found at $jsonFilePath — scraping…" >&2
+        echo "EPG not found at $jsonFilePath - scraping…" >&2
         zigduck-epg \
           --json-out "$jsonFilePath" \
           --html-out "''${jsonFilePath%.json}.html" \

@@ -121,8 +121,39 @@ pub struct TimeRangeSchedule {
 pub struct Condition {
     #[serde(rename = "type")]
     pub condition_type: String,
+
+    #[serde(default)]
+    pub invert: bool,
+
+    #[serde(default)]
     pub room: Option<String>,
-    pub value: Option<bool>,
+
+    #[serde(default)]
+    pub device: Option<String>,
+
+    #[serde(default)]
+    pub property: Option<String>,
+
+    #[serde(default)]
+    pub value: Option<serde_json::Value>,
+
+    #[serde(default)]
+    pub operator: Option<String>,
+
+    #[serde(default)]
+    pub value_max: Option<serde_json::Value>,
+
+    #[serde(default)]
+    pub start: Option<String>,
+
+    #[serde(default)]
+    pub end: Option<String>,
+
+    #[serde(default)]
+    pub days: Vec<String>,
+
+    #[serde(default)]
+    pub conditions: Vec<Condition>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

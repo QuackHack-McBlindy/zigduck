@@ -59,154 +59,199 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
 
 
 ```markdown
-zigduck/
-├── flake.nix         
-├── README.md
-├── CHANGELOG.md
-├── CONTRIBUTING.md              # guidelines / templates for contributions
-│    
-
-├── .github/  
-│   └── workflows/  
-│       ├── ci.nix               # release ci / tests
-│       └── wiki.nix             # docs workflow 
+📁 zigduck/
+├── ❄️ flake.nix         
+├── 📝 README.md
+├── 📝 CHANGELOG.md
+├── 📝 CONTRIBUTING.md                      # guidelines / templates for contributions
+├── 📁 .github/            
+│   └── 📁 workflows/      
+│       ├── 📝 ci.yml                       # release ci / tests
+│       └── 📝 wiki.yml                     # docs workflow 
+│     
+├── 📁 types/           # NixOS types modules   
+│   └── ❄️ automation-action.nix            # 
+│   └── ❄️ condition.nix                    #
+│   └── ❄️ device-state-changed.nix         #
+│   └── ❄️ room.nix                         #
+│   └── ❄️ scraper.nix                      #
+│   └── ❄️ status-card.nix                  #
 │   
 │    𝑴𝑶𝑫𝑼𝑳𝑬𝑺
-├── modules/            # NixOS modules - what services run
-│   ├── zigduck.nix              # Main daemon
-│   ├── dashboard.nix            # Web dashboard / API
-│   ├── tv.nix                   # TV control
-│   ├── cards.nix                # Dashboard cards
+├── 📁 modules/            # NixOS modules - what services run
+│   ├── ❄️ zigduck.nix                      # Main daemon
+│   ├── ❄️ dashboard.nix                    # Web dashboard / API
+│   ├── ❄️ tv.nix                           # TV control
+│   ├── ❄️ cards.nix                        # Dashboard cards
 │   │
-│   ├── grammar/        # Natural-language grammar
-│   │   ├── lib.nix              #   Grammar library
-│   │   ├── en/         #   English
-│   │   │   └── words.nix        #     english common words / numbers
+│   ├── 📁 grammar/        # Natural-language grammar
+│   │   ├── ❄️ lib.nix                      #   Grammar library
+│   │   ├── 📁 en/         #   English
+│   │   │   └── ❄️ words.nix                #     english common words / numbers
 │   │   │
-│   │   └── sv/         #   Swedish
-│   │       ├── words.nix        #      swedish common words / numbers
-│   │       └── automate.nix     #     grammar for automate script.
+│   │   └── 📁 sv/         #   Swedish
+│   │       ├── ❄️ words.nix                #      swedish common words / numbers
+│   │       └── ❄️ automate.nix             #     grammar for automate script.
+│   │   └── 📁 .../        #   More languages
 │   │
-│   └── scripts/        # Natural-language automations
-│       ├── lib.nix              #   Script helpers
+│   └── 📁 scripts/        # Natural-language automations
+│       ├── ❄️ lib.nix                      #   Script helpers
 │       │
-│       ├── core/       #   Core scripts
-│       │   ├── automate.nix     #     `automate` commands
-│       │   ├── chain.nix        #     `chain` commands
-│       │   ├── if.nix           #     `if` commands
-│       │   ├── loop.nix         #     `loop` commands
-│       │   ├── while.nix        #     `while` commands
-│       │   ├── wait.nix         #     `wait` commands
-│       │   └── until.nix        #     `until` commands
+│       ├── 📁 core/       #   Core scripts
+│       │   ├── ❄️ automate.nix             #     `automate` commands
+│       │   ├── ❄️ chain.nix                #     `chain` commands
+│       │   ├── ❄️ if.nix                   #     `if` commands
+│       │   ├── ❄️ loop.nix                 #     `loop` commands
+│       │   ├── ❄️ while.nix                #     `while` commands
+│       │   ├── ❄️ wait.nix                 #     `wait` commands
+│       │   └── ❄️ until.nix                #     `until` commands
 │       │
-│       ├── media/      #   zigduck-tv & zigduck-epg
+│       ├── 📁 media/      #   zigduck-tv & zigduck-epg
 │       │
-│       ├── misc/                #   Misc voice control commands
-│       │   ├── alarms.nix       #   full zigduck cli controller 
-│       │   └── timer.nix        #   State queries
+│       ├── 📁 misc/       #   Misc voice control commands
+│       │   ├── ❄️ alarms.nix               #   full zigduck cli controller 
+│       │   └── ❄️ timer.nix                #   State queries
 │       │
-│       └── zigbee/     #   zigduck-cli
-│           ├── house.nix        #   full zigduck cli controller 
-│           ├── state.nix        #   State queries
-│           ├── countdown.nix    #   shutdown counter
-│           └── compare.nix      #   compare metrics queries
+│       └── 📁 zigbee/     #   zigduck-cli
+│           ├── ❄️ house.nix                #   full zigduck cli controller 
+│           ├── ❄️ state.nix                #   State queries
+│           ├── ❄️ countdown.nix            #   shutdown counter
+│           └── ❄️ compare.nix              #   compare metrics queries
 │
 │   𝑶𝑷𝑻𝑰𝑶𝑵𝑺
-├── options/            # NixOS options - how it's configured
-│   ├── devices.nix
-│   ├── rooms.nix
-│   ├── presence.nix
-│   ├── dashboard.nix
-│   ├── tv.nix
-│   ├── https.nix
-│   └── zigbee/         # Coordinator, automations, scenes, dimmer, …
+├── 📁 options/            # NixOS options - how it's configured
+│   ├── ❄️ devices.nix
+│   ├── ❄️ rooms.nix
+│   ├── ❄️ presence.nix
+│   ├── ❄️ dashboard.nix
+│   ├── ❄️ tv.nix
+│   ├── ❄️ https.nix                        
+│   └── 📁 zigbee/         # Coordinator, automations, scenes, dimmer, …
+        ├── ❄️ automations.nix              
+        ├── ❄️ coordinator.nix              
+        ├── ❄️ devices.nix                  
+        ├── ❄️ dimmer.nix                   
+        ├── ❄️ hue-sync-box.nix             
+        ├── ❄️ livingScenes.nix             
+        ├── ❄️ mosquitto.nix                
+        ├── ❄️ motion.nix                   
+        ├── ❄️ no-motion.nix                
+        ├── ❄️ scenes.nix                   
+        └── ❄️ zigbee.nix                    
 │
 │   𝑷𝑨𝑪𝑲𝑨𝑮𝑬𝑺
-├── packages/           # Buildable artifacts
+├── 📁 packages/           # Buildable artifacts
 │   │
 │   │   𝒁𝑰𝑮𝑫𝑼𝑪𝑲
-│   ├── zigduck/        # 🦆 Daemon (Rust) + API/dashboard binary.
-│   │   └── src/
-│   │       ├── lib.rs                   # Crate root - re-exports all modules
-│   │       ├── main.rs                  # bin: zigduck (the daemon, 44 lines)
-│   │       ├── zigduck-api.rs           # bin: zigduck-api (HTTP server)
+│   ├── 📁 zigduck/        # 🦆 Daemon (Rust) + API/web dashboard binary.
+│   │   └── 📁 src/
+│   │       ├── 🦀 lib.rs                   # Crate root - re-exports all modules
+│   │       ├── 🦀 main.rs                  # bin: zigduck (the daemon, 44 lines)
+│   │       ├── 🦀 zigduck-api.rs           # bin: zigduck-api (HTTP server)
+│   │       ├── 🦀 state.rs                 # ZigduckState - shared application state
+│   │       ├── 🦀 scheduler.rs             # Periodic task tickers
+│   │       ├── 🦀 net.rs                   # Network reachability probes
 │   │       │
-│   │       ├── state.rs                 # ZigduckState - shared application state
-│   │       ├── scheduler.rs             # Periodic task tickers
-│   │       ├── net.rs                   # Network reachability probes
+│   │       ├── 📁 automations/ # Automation engine
+│   │       │   ├── 🦀 mod.rs               # away_duration helper
+│   │       │   ├── 🦀 action.rs            # execute_automation_action*, run_simple_action
+│   │       │   ├── 🦀 condition.rs         # check_conditions, is_dark_time, time/presence
+│   │       │   ├── 🦀 presence.rs          # execute_presence_action, presence shell
+│   │       │   └── 🦀 trigger.rs           # execute_automations, MQTT triggers
 │   │       │
-│   │       ├── domain/ # Pure data types (no logic)
-│   │       │   ├── mod.rs
-│   │       │   ├── automation.rs        # AutomationAction, Condition, schedules
-│   │       │   ├── dashboard.rs         # DashboardConfig, DashboardCardConfig
-│   │       │   ├── device.rs            # Device
-│   │       │   └── scene.rs             # Scene, SceneConfig
+│   │       ├── 📁 domain/ # Pure data types (no logic)
+│   │       │   ├── 🦀 mod.rs
+│   │       │   ├── 🦀 automation.rs        # AutomationAction, Condition, schedules
+│   │       │   ├── 🦀 dashboard.rs         # DashboardConfig, DashboardCardConfig
+│   │       │   ├── 🦀 device.rs            # Device
+│   │       │   └── 🦀 scene.rs             # Scene, SceneConfig
 │   │       │
-│   │       ├── config/ # Config file parsing (serde)
-│   │       │   ├── mod.rs               # HouseConfig (root)
-│   │       │   ├── dark_time.rs         # DarkTimeConfig
-│   │       │   ├── dimmer.rs            # DimmerConfig, DimmerActions
-│   │       │   ├── house_device.rs      # HouseDevice, HouseControl
-│   │       │   ├── hue.rs               # HueConfig
-│   │       │   ├── mqtt.rs              # MosquittoConfig
-│   │       │   ├── no_motion.rs         # NoMotionConfig
-│   │       │   ├── presence.rs          # PresenceConfig
-│   │       │   ├── simple_actions.rs    # SimpleActionsConfig
-│   │       │   └── tv.rs                # TvConfig
+│   │       ├── 📁 config/ # Config file parsing (serde)
+│   │       │   ├── 🦀 mod.rs               # HouseConfig (root)
+│   │       │   ├── 🦀 dark_time.rs         # DarkTimeConfig
+│   │       │   ├── 🦀 dimmer.rs            # DimmerConfig, DimmerActions
+│   │       │   ├── 🦀 house_device.rs      # HouseDevice, HouseControl
+│   │       │   ├── 🦀 hue.rs               # HueConfig
+│   │       │   ├── 🦀 mqtt.rs              # MosquittoConfig
+│   │       │   ├── 🦀 no_motion.rs         # NoMotionConfig
+│   │       │   ├── 🦀 presence.rs          # PresenceConfig
+│   │       │   ├── 🦀 simple_actions.rs    # SimpleActionsConfig
+│   │       │   └── 🦀 tv.rs                # TvConfig
 │   │       │
-│   │       ├── automations/ # Automation engine
-│   │       │   ├── mod.rs               # away_duration helper
-│   │       │   ├── action.rs            # execute_automation_action*, run_simple_action
-│   │       │   ├── condition.rs         # check_conditions, is_dark_time, time/presence
-│   │       │   ├── presence.rs          # execute_presence_action, presence shell
-│   │       │   └── trigger.rs           # execute_automations, MQTT triggers
 │   │       │
-│   │       ├── mqtt/        # MQTT transport
-│   │       │   ├── mod.rs               # mqtt_publish
-│   │       │   ├── listener.rs          # start_listening (event loop, reconnect)
-│   │       │   └── router.rs            # process_message dispatcher, perf stats
+│   │       ├── 📁 mqtt/        # MQTT transport
+│   │       │   ├── 🦀 mod.rs               # mqtt_publish
+│   │       │   ├── 🦀 listener.rs          # start_listening (event loop, reconnect)
+│   │       │   └── 🦀 router.rs            # process_message dispatcher, perf stats
 │   │       │
-│   │       ├── devices/     # Device state & control
-│   │       │   ├── mod.rs
-│   │       │   ├── command.rs           # handle_device_command (Hue/Z2M routing)
-│   │       │   ├── house.rs             # handle_house_device_set, control actions
-│   │       │   └── state.rs             # update_device_state*, get_state, refreshers
+│   │       ├── 📁 devices/     # Device state & control
+│   │       │   ├── 🦀 mod.rs
+│   │       │   ├── 🦀 command.rs           # handle_device_command (Hue/Z2M routing)
+│   │       │   ├── 🦀 house.rs             # handle_house_device_set, control actions
+│   │       │   └── 🦀 state.rs             # update_device_state*, get_state, refreshers
 │   │       │
-│   │       ├── presence/    # Presence detection
-│   │       │   └── mod.rs               # start_presence_probes, check_presence_transition
+│   │       ├── 📁 presence/    # Presence detection
+│   │       │   └── 🦀 mod.rs               # start_presence_probes, check_presence_transition
 │   │       │
-│   │       ├── motion/      # Motion tracking
-│   │       │   └── mod.rs               # MotionTracker, has_recent_motion_in_room
+│   │       ├── 📁 motion/      # Motion tracking
+│   │       │   └── 🦀 mod.rs               # MotionTracker, has_recent_motion_in_room
 │   │       │
-│   │       ├── lights/      # Light groups & control
-│   │       │   └── mod.rs               # room_lights_on/off, control_all_lights
+│   │       ├── 📁 lights/      # Light groups & control
+│   │       │   └── 🦀 mod.rs               # room_lights_on/off, control_all_lights
 │   │       │
-│   │       ├── scenes/      # Scene activation
-│   │       │   └── mod.rs               # activate_scene, resolve_scene_name
+│   │       ├── 📁 scenes/      # Scene activation
+│   │       │   └── 🦀 mod.rs               # activate_scene, resolve_scene_name
 │   │       │
-│   │       ├── snapshots/   # State snapshots
-│   │       │   └── mod.rs               # create_snapshot, restore_snapshot
+│   │       ├── 📁 snapshots/   # State snapshots
+│   │       │   └── 🦀 mod.rs               # create_snapshot, restore_snapshot
 │   │       │
-│   │       ├── dimmer/      # Dimmer switch handling
-│   │       │   └── mod.rs               # handle_room_dimmer_action, check_double_click
+│   │       ├── 📁 dimmer/      # Dimmer switch handling
+│   │       │   └── 🦀 mod.rs               # handle_room_dimmer_action, check_double_click
 │   │       │
-│   │       ├── hue/         # Hue Bridge client
-│   │       │   └── mod.rs               # HueClient, convert_to_hue_payload
+│   │       ├── 📁 hue/         # Hue Bridge client
+│   │       │   └── 🦀 mod.rs               # HueClient, convert_to_hue_payload
 │   │       │
-│   │       └── tv/          # TV state tracking (ADB)
-│   │           ├── mod.rs               # TvProbe, check_tv_power
-│   │           └── tracker.rs           # start_tv_state_trackers
+│   │       └── 📁 tv/          # TV state tracking (ADB)
+│   │           ├── 🦀 mod.rs               # TvProbe, check_tv_power
+│   │           └── 🦀 tracker.rs           # start_tv_state_trackers
 │   │
-│   ├── zigduck-cli/         # 🦆 Command-line controller
-│   ├── zigduck-tv/          # 🦆 TV control (ADB)
-│   ├── zigduck-epg/         # 🦆 EPG scraper (Python)
-│   └── zigduck.nix          # Package aggregator
+│   │
+│   ├── 📁 zigduck-cli/         # 🦆 Command-line controller
+│   │   └── 📁 src/
+│   │       └── 🦀 main.rs
+│   │
+│   ├── 📁 zigduck-tv/          # 🦆 TV control (ADB)
+│   │   └── 📁 src/
+│   │       └── 🦀 main.rs
+│   │
+│   ├── 📁 zigduck-epg/         # 🦆 EPG scraper (Python)
+│   │   └── 🐍 zigduck-epg.py
+│   │
+│   │   𝒁𝑰𝑮𝑫𝑼𝑪𝑲 𝑫𝑬𝑺𝑲𝑻𝑶𝑷 𝑨𝑷𝑷 
+│   └── 📁 zigduck-qt/          # 🦆 Qt application (Python)
+│       ├── 📝 pyproject.toml
+│       └── 📁 zigduck_qt/
+│           ├── 🐍 app.py                     
+│           └── 📁 widgets/               
+│              ├── 🐍 alarms_view.py           
+│              ├── 🐍 card_detail_dialog.py # Custom cards (Graphs, ...) 
+│              ├── 🐍 chat_view.py          # Chat with your devices
+│              ├── 🐍 device_detail.py      # zigbee controller
+│              ├── 🐍 scene_grid.py         # Scenes
+│              ├── 🐍 sync_section.py       # Philipcs Hue Sync
+│              ├── 🐍 tv_detail_dialog.py   # TV (ADB) Controller
+│              └── 🐍 tv_guide_view.py      # TV-Guide
 │
-│   𝑫𝑨𝑺𝑯𝑩𝑶𝑨𝑹𝑫
-├── static/                  # Web dashboard assets (js, html, wav, ...)
-├── wiki/                    # Documentation site
-├── hooks/                   # CI hooks
-└── devShells/               # Development shells / grammar testing
+│   𝒁𝑰𝑮𝑫𝑼𝑪𝑲 𝑾𝑬𝑩 𝑭𝑹𝑶𝑵𝑻𝑬𝑵𝑫
+├── 📁 static/                  # Web dashboard assets
+│   ├── 📁 css/
+│   ├── 📁 sound/
+│   ├── 📁 icons/
+│   ├── 📁 js/
+│   └── 📁 html/
+├── 📁 wiki/                    # Documentation site
+├── 📁 hooks/                   # CI hooks
+└── 📁 devShells/               # Development shells / grammar testing
 ``` 
 
 </details>
@@ -216,13 +261,19 @@ zigduck/
 ## **Why Zigduck?**
 
 - 100% declarative & **extremely** flexible
-- Smart Home in git. No backups needed
+- Smart Home in git.
+- Runs next to/instead of Home Assistant.
+- Very fast (Rust tokio async runtime)
 - 8 Automation types (including natural language)
-- 7 Automation actions
-- Simple configuration via Dashboard for users that don't want to write any code.
-- Dashboard + Zigbee + Hue + Sync + Scenes + Android TV + EPG + Smart Chat + ...
+- 7 Automation action types
+- 8 Automation condition types
+- AUtomations are **optional!** smart defaults
+- Built in EPG builder and scraper.
+- Chat with your devices/media/automations/EPG, rule-based multilingual.
+- Living Scenes makes your rooms come to life
+- Dashboard (Web + Qt app) + Zigbee + Hue + Sync + Scenes + Android TV +  ...
 
-**zigduck** uses smart defaults, after defining your rooms & devices --<br>
+**zigduck** uses smart defaults, after defining rooms & devices --<br>
 most users don’t need to write any automations at all.<br>
 Lights, dimmers, motion sensors - it should all work as expected **out of the box**.<br>
 
@@ -268,10 +319,21 @@ Use the <a href="https://raw.githubusercontent.com/QuackHack-McBlindy/zigduck/re
 💾 Installing Using USB Stick
 </strong></summary>
 
+> [!WARNING]<br>
+> USING THE AUTOMATED USB INSTALLER WILL WIPE THE DRIVE!<br>
+
+
+
+You need a GitHub account *(free)*.
+
+1. Log in to GitHub and click **Fork** on this repository.
+2. On your forked repo, go to the browser address bar and add `/actions` at the end and press the Enter key. Click **I understand my workflows, go ahead and enable them**. Forks start with Actions turned off, so nothing gets built until you do this.
+3. Go to **Settings > Pages** and set **Source** to **GitHub Actions**.
+
+
 #### **To Be Announced**
 
 
-Coming soon....
 
 <br>
 
@@ -686,3 +748,4 @@ This project is licensed under the terms of the MIT license.<br>
 See the `LICENSE` file in the repository for full details.<br>
 
 Contributions are welcomed.
+

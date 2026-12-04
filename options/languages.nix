@@ -3,7 +3,7 @@
   ...
 } : let
   inherit (lib) mkOption types mkEnableOption;
-  Types = import ./types.nix { inherit lib; };
+  Types = import ./../types { inherit lib; };
 in {
   options.house = {
     languages = lib.mkOption {

@@ -5,7 +5,7 @@
   ...
 } : let
   inherit (lib) mkOption types mkEnableOption;
-  Types = import ./types.nix { inherit lib; };
+  Types = import ./../types { inherit lib; };
 in {
   options.house.tv = mkOption {
     type = lib.types.submodule {
@@ -145,7 +145,7 @@ in {
           description = ''
             Optional ADB public key, or a path to a file containing it.
             If unset, `tv` derives `adbkey.pub` from the private key
-            automatically — which is usually what you want.
+            automatically - which is usually what you want.
           '';
         };
       };
@@ -159,7 +159,7 @@ in {
       playback/navigation actions to Android keycodes.
 
       The two reserved keys `privateKeyFile` and `publicKey` are
-      global ADB key settings — not TV entries.
+      global ADB key settings - not TV entries.
     '';
     example = {
       privateKeyFile = "/run/secrets/adb";

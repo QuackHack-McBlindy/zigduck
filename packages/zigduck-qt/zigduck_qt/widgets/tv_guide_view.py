@@ -1,0 +1,134 @@
+import asyncio
+from datetime import datetime
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget,
+)
+
+from ..utils import fmt_hhmm, parse_epg_time
+
+
+class TvGuideView(QWidget):
+    def __init__(self, controller, parent=None):
+        super().__init__(parent)
+        self.controller = controller
+        self._build()
+
+    def _build(self):
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(8)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setFrameShape(QFrame.NoFrame)
+        self._inner = QWidget()
+        self._inner_lay = QVBoxLayout(self._inner)
+        self._inner_lay.setContentsMargins(0, 0, 0, 0)
+        self._inner_lay.setSpacing(6)
+        scroll.setWidget(self._inner)
+        lay.addWidget(scroll)
+
+        self._rendered = False
+
+    def refresh_epg(self):
+        async def _load():
+            await self.controller.load_epg()
+            self._render()
+        asyncio.create_task(_load())
+
+    def _render(self):
+        while self._inner_lay.count():
+            item = self._inner_lay.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+
+        data = self.controller.epg
+        if not data or not isinstance(data.get("channels"), list) or not data["channels"]:
+            hint = QLabel("No EPG data. Check epg.json.")
+            hint.setObjectName("emptyHint")
+            self._inner_lay.addWidget(hint)
+            return
+
+        now = datetime.now().astimezone()
+        icons = self.controller.tv_icons
+
+        def _sort_key(ch):
+            try:
+                return (0, float(ch.get("id")))
+            except (TypeError, ValueError):
+                return (1, str(ch.get("id", "")))
+
+        for ch in sorted(data["channels"], key=_sort_key):
+            self._inner_lay.addWidget(self._channel_card(ch, now, icons))
+        self._inner_lay.addStretch(1)
+
+    def _channel_card(self, ch, now, icons):
+        card = QFrame()
+        card.setObjectName("cardRow")
+        v = QVBoxLayout(card)
+        v.setContentsMargins(10, 8, 10, 8)
+        v.setSpacing(4)
+
+        head = QHBoxLayout()
+        icon_path = icons.get(str(ch.get("id")))
+        if icon_path:
+            from PySide6.QtGui import QPixmap
+            pix = QPixmap(icon_path)
+            if not pix.isNull():
+                ico = QLabel()
+                ico.setPixmap(pix.scaledToHeight(20, Qt.SmoothTransformation))
+                head.addWidget(ico)
+        if head.count() == 0:
+            head.addWidget(QLabel("📺"))
+
+        name = QLabel(str(ch.get("name") or ch.get("id")))
+        name.setStyleSheet("font-weight: 600;")
+        head.addWidget(name, 1)
+        v.addLayout(head)
+
+        parsed = []
+        for p in (ch.get("programs") or []):
+            start = parse_epg_time(p.get("start"))
+            stop = parse_epg_time(p.get("stop"))
+            if start and stop:
+                parsed.append({**p, "_start": start, "_stop": stop})
+
+        current = None
+        upcoming = []
+        for p in parsed:
+            if p["_start"] <= now < p["_stop"]:
+                current = p
+            elif p["_start"] > now and len(upcoming) < 2:
+                upcoming.append(p)
+
+        if not current and not upcoming:
+            v.addWidget(QLabel("No more programs."))
+            return card
+
+        if current:
+            v.addLayout(self._program_row(current, True))
+        for p in upcoming:
+            v.addLayout(self._program_row(p, False))
+        return card
+
+    def _program_row(self, prog, current):
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        time_lbl = QLabel(f"{fmt_hhmm(prog['_start'])}–{fmt_hhmm(prog['_stop'])}")
+        time_lbl.setObjectName("chatCommand")
+        time_lbl.setFixedWidth(90)
+        row.addWidget(time_lbl)
+
+        if current:
+            dot = QLabel("●")
+            dot.setStyleSheet("color: #2ecc71;")
+            row.addWidget(dot)
+
+        title = QLabel(str(prog.get("title", "")))
+        title.setStyleSheet(
+            "font-weight: 600;" if current else "opacity: 0.85;")
+        row.addWidget(title, 1)
+        return row

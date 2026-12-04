@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::time::{Duration, SystemTime};
+use tokio::process::Command as TokioCommand;
 
 use ducktrace_logger::*;
 
@@ -19,7 +20,6 @@ impl ZigduckState {
             dt_warning!("failed to lock motion tracker for update");
         }
     }
-
 
     pub fn has_recent_motion_in_room(&self, room: &str) -> bool {
         let motion_timeout = Duration::from_secs(300);
@@ -74,11 +74,11 @@ impl ZigduckState {
         let all_no_motion = match self.motion_tracker.read() {
             Ok(tracker) => sensors.iter().all(|sensor| {
                 match tracker.last_motion.get(sensor) {
-                    None => true,
+                    None => false,
                     Some(last) => now
                         .duration_since(*last)
                         .map(|d| d.as_secs() >= after_seconds)
-                        .unwrap_or(true),
+                        .unwrap_or(false),
                 }
             }),
             Err(_) => false,
@@ -91,12 +91,35 @@ impl ZigduckState {
                 self.config.no_motion.exclude
             );
 
+            let after = self.config.no_motion.after;
+            tokio::spawn(async move {
+                match TokioCommand::new("zigduck-cli")
+                    .args([
+                        "--notify",
+                        &format!("No motion for {} min - turning off lights", after),
+                        "--tag",
+                        "no-motion-global",
+                    ])
+                    .output()
+                    .await
+                {
+                    Ok(out) if !out.status.success() => {
+                        dt_warning!(
+                            "zigduck-cli --notify failed ({}): {}",
+                            out.status,
+                            String::from_utf8_lossy(&out.stderr).trim()
+                        );
+                    }
+                    Err(e) => dt_warning!("spawn zigduck-cli --notify: {}", e),
+                    _ => {}
+                }
+            });
+
             if let Err(e) = self.all_lights_off_except(&self.config.no_motion.exclude).await {
                 dt_warning!("failed to turn off all lights: {}", e);
             }
         }
     }
-
 
     pub fn set_motion_triggered(
         &self,

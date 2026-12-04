@@ -7,6 +7,7 @@
     ./dimmer.nix
     ./devices.nix
     ./scenes.nix
+    ./livingScenes.nix
     ./motion.nix
     ./no-motion.nix    
     ./automations.nix

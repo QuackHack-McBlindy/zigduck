@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#10131d;color:#f4f6ff;font-family:system-ui,sans-serif}
+main{max-width:900px;margin:auto}
+h1{font-size:48px;margin:10px 0 30px}
+nav{display:flex;flex-direction:column;gap:14px}
+.card{height:100px;padding:24px 30px;border-radius:18px;background:#1d2333;border:1px solid #ffffff15;color:white;text-decoration:none;display:flex;align-items:center;gap:22px;font-size:25px;font-weight:650}
+.card:hover{background:#292f45}
+.icon{font-size:32px;width:42px;text-align:center}
+.arrow{color:#a99aff;font-size:30px;margin-left:auto}
+.back{display:inline-block;margin:10px 0 25px;color:#a99aff;text-decoration:none;font-size:18px}
+.placeholder{padding:25px;background:#1d2333;border-radius:18px;color:#aeb7ce;font-size:17px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const pages={
+  automations:["Automations","⚡"],
+  rooms:["Rooms","🏠"],
+  devices:["Devices","📱"],
+  scenes:["Scenes","🎬"],
+  tv:["TV","📺"],
+  "tv-guide":["TV-Guide","🗓️"],
+  secrets:["Secrets","🔐"],
+  github:["GitHub","🐙"]
+};
+
+function render(){
+  const key=location.hash.slice(1);
+  const app=document.getElementById("app");
+
+  if(pages[key]){
+    app.innerHTML=`
+      <a class="back" href="#">← Settings</a>
+      <h1>${pages[key][0]}</h1>
+      <div class="placeholder">${pages[key][0]} settings</div>`;
+  }else{
+    app.innerHTML=`
+      <h1>Settings</h1>
+      <nav>
+        ${Object.entries(pages).map(([id,[name,icon]])=>
+          `<a class="card" href="#${id}">
+            <span class="icon">${icon}</span>
+            ${name}
+            <span class="arrow">→</span>
+          </a>`
+        ).join("")}
+      </nav>`;
+  }
+}
+window.addEventListener("hashchange",render);
+render();
+</script>
+</body>
+</html>

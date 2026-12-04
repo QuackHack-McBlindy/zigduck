@@ -5,7 +5,7 @@
   ...
 } : let
   inherit (lib) mkOption types mkEnableOption;
-  Types = import ./../types.nix { inherit lib; };
+  Types = import ./../../types { inherit lib; };
 in {
   options.house.zigbee.automations = mkOption {
     type = types.submodule {
@@ -59,49 +59,15 @@ in {
               };
 
               conditions = mkOption {
-                type = types.listOf (types.submodule {
-                  options = {
-                    type = mkOption {
-                      type = types.enum ["dark_time" "someone_home" "room_occupied"];
-                      description = ''
-                        Condition to evaluate before running `actions`:
-
-                          dark_time    -> current time is within the dark
-                                          window configured under
-                                          `house.zigbee.motion.trigger.lights`
-                          someone_home -> at least one presence tracker
-                                          reports home
-                          room_occupied-> the room named in `room` currently
-                                          reports occupancy
-                      '';
-                      example = "dark_time";
-                    };
-                    room = mkOption {
-                      type = types.nullOr types.str;
-                      default = null;
-                      description = ''
-                        Room the condition applies to. Required when
-                        `type = "room_occupied"`; ignored otherwise.
-                      '';
-                      example = "kitchen";
-                    };
-                    value = mkOption {
-                      type = types.nullOr types.bool;
-                      default = null;
-                      description = ''
-                        Expected boolean for the condition. The condition
-                        passes when the computed state equals `value`.
-                        `null` means "any non-empty value".
-                      '';
-                      example = true;
-                    };
-                  };
-                });
+                type = types.listOf Types.conditionType;
                 default = [];
                 description = ''
                   Conditions that must all pass before `actions` run.
                   Empty list means the automation fires unconditionally
-                  on a matching message.
+                  on a matching message. See `Types.conditionType` for
+                  the full condition DSL (`dark_time`, `someone_home`,
+                  `room_occupied`, `lights_on`, `time_between`,
+                  `day_of_week`, `state_is`, `compare`).
                 '';
               };
 
@@ -227,40 +193,7 @@ in {
               };
 
               conditions = mkOption {
-                type = types.listOf (types.submodule {
-                  options = {
-                    type = mkOption {
-                      type = types.enum ["dark_time" "someone_home" "room_occupied"];
-                      description = ''
-                        Same condition vocabulary as `mqtt_triggered`:
-
-                          dark_time    -> currently inside the dark window
-                          someone_home -> at least one presence tracker home
-                          room_occupied-> the room named in `room` reports
-                                          occupancy
-                      '';
-                      example = "someone_home";
-                    };
-                    room = mkOption {
-                      type = types.nullOr types.str;
-                      default = null;
-                      description = ''
-                        Room the condition applies to. Required when
-                        `type = "room_occupied"`; ignored otherwise.
-                      '';
-                      example = "bedroom";
-                    };
-                    value = mkOption {
-                      type = types.nullOr types.bool;
-                      default = null;
-                      description = ''
-                        Expected boolean for the condition. Passes when
-                        the computed state equals `value`.
-                      '';
-                      example = true;
-                    };
-                  };
-                });
+                type = types.listOf Types.conditionType;
                 default = [];
                 description = ''
                   Conditions that must all pass at fire time. Empty list
@@ -299,7 +232,7 @@ in {
                 days = ["mon" "tue" "wed" "thu" "fri"];
               };
               conditions = [
-                { type = "someone_home"; value = true; }
+                { type = "someone_home"; }
               ];
               actions = [
                 { type = "scene"; scene = "morning"; }
@@ -353,51 +286,14 @@ in {
               };
 
               conditions = mkOption {
-                type = types.listOf (types.submodule {
-                  options = {
-                    type = mkOption {
-                      type = types.enum ["dark_time" "room_occupied" "lights_on"];
-                      description = ''
-                        Condition to evaluate before `actions` run:
-
-                          dark_time    -> currently inside the dark window
-                          room_occupied-> the room currently reports
-                                          occupancy (useful to suppress
-                                          auto-off if someone just returned)
-                          lights_on    -> at least one light in scope is
-                                          currently on (skips the work
-                                          when everything is already off)
-                      '';
-                      example = "lights_on";
-                    };
-                    room = mkOption {
-                      type = types.nullOr types.str;
-                      default = null;
-                      description = ''
-                        Room the condition applies to. Required when
-                        `type` is room-scoped (`room_occupied`); ignored
-                        otherwise.
-                      '';
-                      example = "kitchen";
-                    };
-                    value = mkOption {
-                      type = types.nullOr types.bool;
-                      default = null;
-                      description = ''
-                        Expected boolean for the condition. Passes when
-                        the computed state equals `value`.
-                      '';
-                      example = true;
-                    };
-                  };
-                });
+                type = types.listOf Types.conditionType;
                 default = [];
                 description = ''
                   Conditions that must all pass before `actions` run.
                   `motion_restored_actions` is not gated by these.
                 '';
               };
-
+              
               actions = mkOption {
                 type = types.listOf Types.automationActionType;
                 default = [];
@@ -441,7 +337,7 @@ in {
               motion_sensors = [ "Motion Sensor Kök" ];
               no_motion_duration = 600;
               conditions = [
-                { type = "lights_on"; room = "kitchen"; value = true; }
+                { type = "lights_on"; room = "kitchen"; }
               ];
               actions = [
                 { type = "scene"; scene = "kitchenFadeOff"; }
@@ -831,10 +727,9 @@ in {
 
       All submodules share the action DSL defined by
       `Types.automationActionType`, so any action can be used in any
-      submodule. Conditions are not shared: `mqtt_triggered` and
-      `time_based` accept `dark_time | someone_home | room_occupied`,
-      while `presence_based` accepts `dark_time | room_occupied |
-      lights_on`.
+      submodule. All submodules share the condition DSL defined by
+      `Types.conditionType`, so any condition can be used in any
+      submodule that accepts `conditions`.
     '';
 
   };}
