@@ -36,7 +36,6 @@ class MainWindow(QMainWindow):
         self._chat_active = False
         self._alarms_view = False
         self._tv_view = False
-
         self._rooms: list[str] = []
 
         self.setWindowTitle("Zigduck")
@@ -63,7 +62,6 @@ class MainWindow(QMainWindow):
         self._auto_refresh = QTimer(self)
         self._auto_refresh.setInterval(15_000)
         self._auto_refresh.timeout.connect(self._do_refresh)
-
 
     def _build_ui(self):
         central = QWidget()
@@ -193,7 +191,6 @@ class MainWindow(QMainWindow):
 
         return bar
 
-
     def _connect_signals(self):
         self.controller.status_changed.connect(self._status.setText)
         self.controller.devices_changed.connect(self._on_devices)
@@ -207,33 +204,30 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(0, self._do_refresh)
         self._auto_refresh.start()
 
-
     def _do_refresh(self):
         asyncio.create_task(self.controller.refresh())
 
-    
+
     def _on_rooms(self, rooms):
         devices = self.controller.devices
         room_map: dict[str, int] = {}
         for d in devices:
             r = d.get("room") or "other"
             room_map[r] = room_map.get(r, 0) + 1
-    
+
         print(f"Zigduck[rooms]: {list(rooms or [])}", file=sys.stderr)
         print(f"Zigduck[room_counts]: {room_map}", file=sys.stderr)
         print(f"Zigduck[room_meta keys]: {list(self.controller.room_meta.keys())}",
               file=sys.stderr)
-        print(f"Zigduck[scenes]: {len(self.controller.scenes.get('names', []))} "
-              f"· [cards]: {len(self.controller.cards)}", file=sys.stderr)
-    
+
         self._rooms = list(rooms or [])
         self._room_strip.set_rooms(
-            self._rooms, devices, self.controller.states,
+            self._rooms,
+            self.controller.devices,
+            self.controller.states,
             self.controller.room_meta,
         )
         self._update_status_info()
-    
-
 
     def _on_scenes(self, scenes):
         self._scene_grid.set_scenes(scenes)
@@ -288,7 +282,6 @@ class MainWindow(QMainWindow):
         t = datetime.now().strftime("%H:%M")
         self._status_info.setText(f"{n} dev · {r} rooms · {t}")
 
-
     def _on_search_changed(self, _text):
         self._rebuild_content()
 
@@ -315,7 +308,6 @@ class MainWindow(QMainWindow):
         self._rebuild_content()
         asyncio.create_task(self.controller.chat_yo_do(q))
 
-
     def _on_brightness_changed(self, v):
         self._brightness_label.setText(f"{v}%")
         if self._brightness_debounce:
@@ -331,24 +323,22 @@ class MainWindow(QMainWindow):
         asyncio.create_task(
             self.controller.set_brightness(pct, self._selected_room))
 
-
-    
     def _rebuild_content(self):
         for w in self._persistent:
             w.setParent(None)
-    
+
         while self._content_lay.count():
             item = self._content_lay.takeAt(0)
             w = item.widget()
             if w is not None and w not in self._persistent:
                 w.deleteLater()
-    
+
         for card in self._device_cards.values():
             card.deleteLater()
         self._device_cards.clear()
-    
+
         q = self._search.text().strip().lower()
-    
+
         if q and not self._chat_active:
             self._build_search_results(q)
         elif self._alarms_view:
@@ -361,14 +351,12 @@ class MainWindow(QMainWindow):
             self._build_room_view()
         else:
             self._build_home_view()
-    
+
         self._content_lay.addStretch(1)
 
         for w in self._persistent:
             if w.parent() is not None:
                 w.show()
-    
-
 
     def _build_back_header(self, title, on_back):
         row = QHBoxLayout()
@@ -490,7 +478,6 @@ class MainWindow(QMainWindow):
             self._content_lay.addWidget(hint)
             return
 
-
         room_map: dict[str, int] = {}
         for d in self.controller.devices:
             r = d.get("room") or "other"
@@ -508,7 +495,6 @@ class MainWindow(QMainWindow):
         scenes_title.setObjectName("sectionLabel")
         self._content_lay.addWidget(scenes_title)
         self._content_lay.addWidget(self._scene_grid)
-
 
     def _show_settings_menu(self):
         menu = QMenu(self)

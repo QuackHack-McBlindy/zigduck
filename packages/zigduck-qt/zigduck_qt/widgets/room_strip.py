@@ -6,6 +6,13 @@ from ..icons import ICONS_DIR
 from ..utils import ROOM_EMOJI
 
 
+
+ROOM_TEXT_FALLBACK = {
+    "livingroom": "LR", "kitchen": "K", "bedroom": "B",
+    "tv-area": "TV", "hallway": "H", "wc": "WC", "other": "·",
+}
+
+
 class RoomStrip(QFrame):
     room_selected = Signal(object)
 
@@ -30,7 +37,6 @@ class RoomStrip(QFrame):
                 item.widget().deleteLater()
 
         self._buttons = {}
-
         self._add_icon_button(None, None, "🏠", "All rooms")
 
         seen: set[str] = set()
@@ -59,17 +65,33 @@ class RoomStrip(QFrame):
         btn.setCursor(Qt.PointingHandCursor)
         btn.setToolTip(tooltip)
 
-        used_svg = False
+        used_icon = False
         if icon_name:
-            key = icon_name.replace("mdi:", "")
-            path = ICONS_DIR / "mdi" / f"{key}-symbolic.svg"
-            if path.exists():
-                btn.setIcon(QIcon(str(path)))
-                btn.setIconSize(QSize(20, 20))
-                used_svg = True
+            key = str(icon_name).replace("mdi:", "")
+            for cand in (
+                ICONS_DIR / "mdi" / f"{key}-symbolic.png",
+                ICONS_DIR / "mdi" / f"{key}.png",
+                ICONS_DIR / "mdi" / f"{key}-symbolic.svg",
+                ICONS_DIR / "mdi" / f"{key}.svg",
+            ):
+                if not cand.exists():
+                    continue
+                ico = QIcon(str(cand))
+                if ico.isNull():
+                    continue
+                if ico.pixmap(22, 22).isNull():
+                    continue
+                btn.setIcon(ico)
+                btn.setIconSize(QSize(22, 22))
+                used_icon = True
+                break
 
-        if not used_svg:
-            btn.setText(emoji)
+        if not used_icon:
+            if room is None:
+                btn.setText("ALL")
+            else:
+                btn.setText(ROOM_TEXT_FALLBACK.get(room, emoji[:2].upper()))
+            btn.setStyleSheet("font-weight: 700; font-size: 12px;")
 
         btn.clicked.connect(lambda _=False, r=room: self._select(r))
         self._row.addWidget(btn)
@@ -82,7 +104,8 @@ class RoomStrip(QFrame):
 
     def _apply_selection(self):
         for room, btn in self._buttons.items():
-            btn.setProperty("selected", "true" if room == self._selected else "false")
+            btn.setProperty("selected",
+                            "true" if room == self._selected else "false")
             btn.style().unpolish(btn)
             btn.style().polish(btn)
 

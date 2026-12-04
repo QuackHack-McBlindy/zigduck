@@ -59,17 +59,17 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
 
 
 ```markdown
- zigduck/
+📁 zigduck/
 ├──  flake.nix         
 ├── 📝 README.md
 ├── 📝 CHANGELOG.md
 ├── 📝 CONTRIBUTING.md                      # guidelines / templates for contributions
-├──  .github/            
-│   └──  workflows/      
+├── 📁 .github/            
+│   └── 📁 workflows/      
 │       ├── 📝 ci.yml                       # release ci / tests
 │       └── 📝 wiki.yml                     # docs workflow 
 │     
-├──  types/           # NixOS types modules   
+├── 📁 types/           # NixOS types modules   
 │   └──  automation-action.nix            # 
 │   └──  condition.nix                    #
 │   └──  device-state-changed.nix         #
@@ -78,26 +78,26 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
 │   └──  status-card.nix                  #
 │   
 │    𝑴𝑶𝑫𝑼𝑳𝑬𝑺
-├──  modules/            # NixOS modules - what services run
+├── 📁 modules/            # NixOS modules - what services run
 │   ├──  zigduck.nix                      # Main daemon
 │   ├──  dashboard.nix                    # Web dashboard / API
 │   ├──  tv.nix                           # TV control
 │   ├──  cards.nix                        # Dashboard cards
 │   │
-│   ├──  grammar/        # Natural-language grammar
+│   ├── 📁 grammar/        # Natural-language grammar
 │   │   ├──  lib.nix                      #   Grammar library
-│   │   ├──  en/         #   English
+│   │   ├── 📁 en/         #   English
 │   │   │   └──  words.nix                #     english common words / numbers
 │   │   │
-│   │   └──  sv/         #   Swedish
+│   │   └── 📁 sv/         #   Swedish
 │   │       ├──  words.nix                #      swedish common words / numbers
 │   │       └──  automate.nix             #     grammar for automate script.
-│   │   └──  .../        #   More languages
+│   │   └── 📁 .../        #   More languages
 │   │
-│   └──  scripts/        # Natural-language automations
+│   └── 📁 scripts/        # Natural-language automations
 │       ├──  lib.nix                      #   Script helpers
 │       │
-│       ├──  core/       #   Core scripts
+│       ├── 📁 core/       #   Core scripts
 │       │   ├──  automate.nix             #     `automate` commands
 │       │   ├──  chain.nix                #     `chain` commands
 │       │   ├──  if.nix                   #     `if` commands
@@ -106,27 +106,27 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
 │       │   ├──  wait.nix                 #     `wait` commands
 │       │   └──  until.nix                #     `until` commands
 │       │
-│       ├──  media/      #   zigduck-tv & zigduck-epg
+│       ├── 📁 media/      #   zigduck-tv & zigduck-epg
 │       │
-│       ├──  misc/       #   Misc voice control commands
+│       ├── 📁 misc/       #   Misc voice control commands
 │       │   ├──  alarms.nix               #   full zigduck cli controller 
 │       │   └──  timer.nix                #   State queries
 │       │
-│       └──  zigbee/     #   zigduck-cli
+│       └── 📁 zigbee/     #   zigduck-cli
 │           ├──  house.nix                #   full zigduck cli controller 
 │           ├──  state.nix                #   State queries
 │           ├──  countdown.nix            #   shutdown counter
 │           └──  compare.nix              #   compare metrics queries
 │
 │   𝑶𝑷𝑻𝑰𝑶𝑵𝑺
-├──  options/            # NixOS options - how it's configured
+├── 📁 options/            # NixOS options - how it's configured
 │   ├──  devices.nix
 │   ├──  rooms.nix
 │   ├──  presence.nix
 │   ├──  dashboard.nix
 │   ├──  tv.nix
 │   ├──  https.nix                        
-│   └──  zigbee/         # Coordinator, automations, scenes, dimmer, …
+│   └── 📁 zigbee/         # Coordinator, automations, scenes, dimmer, …
         ├──  automations.nix              
         ├──  coordinator.nix              
         ├──  devices.nix                  
@@ -140,11 +140,11 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
         └──  zigbee.nix                    
 │
 │   𝑷𝑨𝑪𝑲𝑨𝑮𝑬𝑺
-├──  packages/           # Buildable artifacts
+├── 📁 packages/           # Buildable artifacts
 │   │
 │   │   𝒁𝑰𝑮𝑫𝑼𝑪𝑲
-│   ├──  zigduck/        # 🦆 Daemon (Rust) + API/web dashboard binary.
-│   │   └──  src/
+│   ├── 📁 zigduck/        # 🦆 Daemon (Rust) + API/web dashboard binary.
+│   │   └── 📁 src/
 │   │       ├── 🦀 lib.rs                   # Crate root - re-exports all modules
 │   │       ├── 🦀 main.rs                  # bin: zigduck (the daemon, 44 lines)
 │   │       ├── 🦀 zigduck-api.rs           # bin: zigduck-api (HTTP server)
@@ -152,21 +152,21 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
 │   │       ├── 🦀 scheduler.rs             # Periodic task tickers
 │   │       ├── 🦀 net.rs                   # Network reachability probes
 │   │       │
-│   │       ├──  automations/ # Automation engine
+│   │       ├── 📁 automations/ # Automation engine
 │   │       │   ├── 🦀 mod.rs               # away_duration helper
 │   │       │   ├── 🦀 action.rs            # execute_automation_action*, run_simple_action
 │   │       │   ├── 🦀 condition.rs         # check_conditions, is_dark_time, time/presence
 │   │       │   ├── 🦀 presence.rs          # execute_presence_action, presence shell
 │   │       │   └── 🦀 trigger.rs           # execute_automations, MQTT triggers
 │   │       │
-│   │       ├──  domain/ # Pure data types (no logic)
+│   │       ├── 📁 domain/ # Pure data types (no logic)
 │   │       │   ├── 🦀 mod.rs
 │   │       │   ├── 🦀 automation.rs        # AutomationAction, Condition, schedules
 │   │       │   ├── 🦀 dashboard.rs         # DashboardConfig, DashboardCardConfig
 │   │       │   ├── 🦀 device.rs            # Device
 │   │       │   └── 🦀 scene.rs             # Scene, SceneConfig
 │   │       │
-│   │       ├──  config/ # Config file parsing (serde)
+│   │       ├── 📁 config/ # Config file parsing (serde)
 │   │       │   ├── 🦀 mod.rs               # HouseConfig (root)
 │   │       │   ├── 🦀 dark_time.rs         # DarkTimeConfig
 │   │       │   ├── 🦀 dimmer.rs            # DimmerConfig, DimmerActions
@@ -179,60 +179,60 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
 │   │       │   └── 🦀 tv.rs                # TvConfig
 │   │       │
 │   │       │
-│   │       ├──  mqtt/        # MQTT transport
+│   │       ├── 📁 mqtt/        # MQTT transport
 │   │       │   ├── 🦀 mod.rs               # mqtt_publish
 │   │       │   ├── 🦀 listener.rs          # start_listening (event loop, reconnect)
 │   │       │   └── 🦀 router.rs            # process_message dispatcher, perf stats
 │   │       │
-│   │       ├──  devices/     # Device state & control
+│   │       ├── 📁 devices/     # Device state & control
 │   │       │   ├── 🦀 mod.rs
 │   │       │   ├── 🦀 command.rs           # handle_device_command (Hue/Z2M routing)
 │   │       │   ├── 🦀 house.rs             # handle_house_device_set, control actions
 │   │       │   └── 🦀 state.rs             # update_device_state*, get_state, refreshers
 │   │       │
-│   │       ├──  presence/    # Presence detection
+│   │       ├── 📁 presence/    # Presence detection
 │   │       │   └── 🦀 mod.rs               # start_presence_probes, check_presence_transition
 │   │       │
-│   │       ├──  motion/      # Motion tracking
+│   │       ├── 📁 motion/      # Motion tracking
 │   │       │   └── 🦀 mod.rs               # MotionTracker, has_recent_motion_in_room
 │   │       │
-│   │       ├──  lights/      # Light groups & control
+│   │       ├── 📁 lights/      # Light groups & control
 │   │       │   └── 🦀 mod.rs               # room_lights_on/off, control_all_lights
 │   │       │
-│   │       ├──  scenes/      # Scene activation
+│   │       ├── 📁 scenes/      # Scene activation
 │   │       │   └── 🦀 mod.rs               # activate_scene, resolve_scene_name
 │   │       │
-│   │       ├──  snapshots/   # State snapshots
+│   │       ├── 📁 snapshots/   # State snapshots
 │   │       │   └── 🦀 mod.rs               # create_snapshot, restore_snapshot
 │   │       │
-│   │       ├──  dimmer/      # Dimmer switch handling
+│   │       ├── 📁 dimmer/      # Dimmer switch handling
 │   │       │   └── 🦀 mod.rs               # handle_room_dimmer_action, check_double_click
 │   │       │
-│   │       ├──  hue/         # Hue Bridge client
+│   │       ├── 📁 hue/         # Hue Bridge client
 │   │       │   └── 🦀 mod.rs               # HueClient, convert_to_hue_payload
 │   │       │
-│   │       └──  tv/          # TV state tracking (ADB)
+│   │       └── 📁 tv/          # TV state tracking (ADB)
 │   │           ├── 🦀 mod.rs               # TvProbe, check_tv_power
 │   │           └── 🦀 tracker.rs           # start_tv_state_trackers
 │   │
 │   │
-│   ├──  zigduck-cli/         # 🦆 Command-line controller
-│   │   └──  src/
+│   ├── 📁 zigduck-cli/         # 🦆 Command-line controller
+│   │   └── 📁 src/
 │   │       └── 🦀 main.rs
 │   │
-│   ├──  zigduck-tv/          # 🦆 TV control (ADB)
-│   │   └──  src/
+│   ├── 📁 zigduck-tv/          # 🦆 TV control (ADB)
+│   │   └── 📁 src/
 │   │       └── 🦀 main.rs
 │   │
-│   ├──  zigduck-epg/         # 🦆 EPG scraper (Python)
+│   ├── 📁 zigduck-epg/         # 🦆 EPG scraper (Python)
 │   │   └── 🐍 zigduck-epg.py
 │   │
 │   │   𝒁𝑰𝑮𝑫𝑼𝑪𝑲 𝑫𝑬𝑺𝑲𝑻𝑶𝑷 𝑨𝑷𝑷 
-│   └──  zigduck-qt/          # 🦆 Qt application (Python)
+│   └── 📁 zigduck-qt/          # 🦆 Qt application (Python)
 │       ├── 📝 pyproject.toml
-│       └──  zigduck_qt/
+│       └── 📁 zigduck_qt/
 │           ├── 🐍 app.py                     
-│           └──  widgets/               
+│           └── 📁 widgets/               
 │              ├── 🐍 alarms_view.py           
 │              ├── 🐍 card_detail_dialog.py # Custom cards (Graphs, ...) 
 │              ├── 🐍 chat_view.py          # Chat with your devices
@@ -243,15 +243,15 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
 │              └── 🐍 tv_guide_view.py      # TV-Guide
 │
 │   𝒁𝑰𝑮𝑫𝑼𝑪𝑲 𝑾𝑬𝑩 𝑭𝑹𝑶𝑵𝑻𝑬𝑵𝑫
-├──  static/                  # Web dashboard assets
-│   ├──  css/
-│   ├──  sound/
-│   ├──  icons/
-│   ├──  js/
-│   └──  html/
-├──  wiki/                    # Documentation site
-├──  hooks/                   # CI hooks
-└──  devShells/               # Development shells / grammar testing
+├── 📁 static/                  # Web dashboard assets
+│   ├── 📁 css/
+│   ├── 📁 sound/
+│   ├── 📁 icons/
+│   ├── 📁 js/
+│   └── 📁 html/
+├── 📁 wiki/                    # Documentation site
+├── 📁 hooks/                   # CI hooks
+└── 📁 devShells/               # Development shells / grammar testing
 ``` 
 
 </details>
