@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+### Fixed
+
+### Removed
+
+
+## [0.2.18] - 2026-12-10
+
+### Added
+
 - Added `conditionType` type and introduce a handful of new conditions for automations.
 - New package: `zigduck-qt` - Qt desktop application
 - New option: `house.zigbee.livingScenes` - give it `colors`, `interval` and `devices` to make rooms come to life.
