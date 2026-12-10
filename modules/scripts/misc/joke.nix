@@ -5,7 +5,7 @@
   allowFrom,
   ...
 } : let
- languages = builtins.toJSON config.house.languages;
+  languages = builtins.toJSON config.house.languages;
 in {
   yo.scripts.joke = {
     description = "Duck says s funny joke.";

@@ -118,7 +118,7 @@
       };
 
       conditions = mkOption {
-        type = types.listOf conditionType;
+        type = types.listOf types.attrs; 
         default = [];
         description = ''
           Nested conditions, reserved for future combinators
