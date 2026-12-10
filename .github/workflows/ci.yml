@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
 
       - name: Install Nix
-        uses: DeterminateSystems/determinate-nix-action@v3.22.2
+        uses: DeterminateSystems/determinate-nix-action@v3.24.5
 
       - name: Check flake
         uses: DeterminateSystems/flake-checker-action@v12
@@ -88,7 +88,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install Nix
-        uses: DeterminateSystems/determinate-nix-action@v3.22.2
+        uses: DeterminateSystems/determinate-nix-action@v3.24.5
 
 
       - name: Check that this is a merge from dev
