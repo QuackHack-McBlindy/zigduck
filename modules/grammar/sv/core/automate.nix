@@ -33,18 +33,18 @@ in {
         { "in" = "down_press_release";                                            out = "down_press_release"; }
       ];
 
-      # Rooms — reuse the existing list; no duplication
+      # Rooms - reuse the existing list; no duplication
       dimmer_room.values = sv.rooms;
       door_room.values   = sv.rooms;
       motion_room.values = sv.rooms;
 
-      # Door event — canonicalise to what room_actions expects
+      # Door event - canonicalise to what room_actions expects
       door_event.values = [
         { "in" = "öppnas|öppnades|öppnad"; out = "door_opened"; }
         { "in" = "stängs|stängdes|stängd"; out = "door_closed"; }
       ];
 
-      # Schedule days — sv should already have this; if not, inline
+      # Schedule days - sv should already have this; if not, inline
       schedule_days.values = [
         { "in" = "vardag|vardagar|mån-fre";                  out = "mon,tue,wed,thu,fri"; }
         { "in" = "helg|helgen|helger|lör-sön";               out = "sat,sun"; }
@@ -58,7 +58,7 @@ in {
         { "in" = "söndag|sön";   out = "sun"; }
       ];
 
-      # Events — canonical names matching your global_actions / presence keys
+      # Events - canonical names matching your global_actions / presence keys
       event.values = [
         { "in" = "vattenlarmet larmar|vattnet läcker|det läcker vatten"; out = "leak_detected"; }
         { "in" = "brandlarmet larmar|det brinner|brand";                  out = "smoke_detected"; }

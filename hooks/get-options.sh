@@ -160,7 +160,7 @@ build_doc() {
               (lib.nixosSystem {
                 inherit system;
                 specialArgs = {
-                  self   = flake;
+                  self   = flake // { inputs = inputsForModules; };
                   inputs = inputsForModules;
                 };
                 modules = builtins.attrValues flake.nixosModules;

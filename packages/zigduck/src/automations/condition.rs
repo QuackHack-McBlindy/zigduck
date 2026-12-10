@@ -16,19 +16,33 @@ impl ZigduckState {
     }
 
     pub async fn check_condition(&self, condition: &Condition) -> bool {
+        let raw = self.eval_condition(condition).await;
+        if condition.invert { !raw } else { raw }
+    }
+
+    async fn eval_condition(&self, condition: &Condition) -> bool {
         match condition.condition_type.as_str() {
             "dark_time" => self.is_dark_time(),
-            "someone_home" => {
-                if let Some(expected_value) = condition.value {
-                    self.is_someone_home() == expected_value
-                } else { self.is_someone_home() }
+            "someone_home" => self.is_someone_home(),
+            "room_occupied" => match &condition.room {
+                Some(room) => self.is_motion_triggered(room) || self.has_recent_motion_in_room(room),
+                None => false,
+            },
+            "lights_on" => match &condition.room {
+                Some(room) => self.is_any_light_on_in_room(room),
+                None => self.is_any_light_on(),
+            },
+            "time_between" => self.check_time_between(
+                condition.start.as_deref(),
+                condition.end.as_deref(),
+            ),
+            "day_of_week" => self.check_day_of_week(&condition.days),
+            "state_is" => self.check_state_is(condition).await,
+            "compare" => self.check_compare(condition).await,
+            other => {
+                dt_debug!("Unknown condition type: {}", other);
+                false
             }
-            "room_occupied" => {
-                if let Some(room) = &condition.room {
-                    self.is_motion_triggered(room) || self.has_recent_motion_in_room(room)
-                } else { false }
-            }
-            _ => false,
         }
     }
 
@@ -52,6 +66,71 @@ impl ZigduckState {
             .unwrap_or(0);
         const MOTION_GRACE_SECS: u64 = 300;
         last_motion > 0 && now.saturating_sub(last_motion) < MOTION_GRACE_SECS
+    }
+
+    fn check_time_between(&self, start: Option<&str>, end: Option<&str>) -> bool {
+        let (Some(start_str), Some(end_str)) = (start, end) else {
+            dt_debug!("time_between: start/end missing");
+            return false;
+        };
+        let now = Local::now().time();
+        let (Ok(start_t), Ok(end_t)) = (
+            chrono::NaiveTime::parse_from_str(start_str, "%H:%M"),
+            chrono::NaiveTime::parse_from_str(end_str, "%H:%M"),
+        ) else {
+            dt_debug!("time_between: unparsable {} / {}", start_str, end_str);
+            return false;
+        };
+        if start_t <= end_t {
+            now >= start_t && now < end_t
+        } else {
+            now >= start_t || now < end_t
+        }
+    }
+
+    fn check_day_of_week(&self, days: &[String]) -> bool {
+        if days.is_empty() { return false; }
+        let today = Local::now().format("%a").to_string().to_lowercase();
+        days.iter().any(|d| d == &today)
+    }
+
+    async fn check_state_is(&self, condition: &Condition) -> bool {
+        let (Some(device), Some(property)) = (&condition.device, &condition.property) else {
+            return false;
+        };
+        let Some(target) = &condition.value else {
+            return false;
+        };
+        let Some(current) = self.get_device_property(device, property) else {
+            return false;
+        };
+        current == *target
+    }
+
+    async fn check_compare(&self, condition: &Condition) -> bool {
+        let (Some(device), Some(property)) = (&condition.device, &condition.property) else {
+            return false;
+        };
+        let (Some(op), Some(lower)) = (&condition.operator, &condition.value) else {
+            return false;
+        };
+        let Some(current) = self.get_device_property(device, property) else {
+            return false;
+        };
+        let (Some(n), Some(lo)) = (current.as_f64(), lower.as_f64()) else {
+            return false;
+        };
+        match op.as_str() {
+            "lt" => n < lo,
+            "lte" => n <= lo,
+            "gte" => n >= lo,
+            "gt" => n > lo,
+            "between" => match condition.value_max.as_ref().and_then(|v| v.as_f64()) {
+                Some(hi) => n >= lo && n <= hi,
+                None => false,
+            },
+            _ => false,
+        }
     }
 
     pub async fn check_time_range(

@@ -6,7 +6,7 @@
   ...
 } : with lib;
 let
-  Types = import ./../options/types.nix { inherit lib; };
+  Types = import ./../types { inherit lib; };
   cfg = config.services.zigduck;
   house = config.house;
   zigduckPkgs = self.inputs.zigduck.packages.${pkgs.system};

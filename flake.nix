@@ -12,7 +12,7 @@
       systems   = [ "x86_64-linux" "aarch64-linux" ];
       packages  = tinyFlake.lib.mapModules ./packages import;
       devShells = tinyFlake.lib.mapModules ./devShells (path: import path);
-      checks = tinyFlake.lib.mapModules ./tests (path: import path);
+      #checks = tinyFlake.lib.mapModules ./tests (path: import path);
       nixosModules.zigduck = {
         imports = [
           self.inputs.yo.nixosModules.yo

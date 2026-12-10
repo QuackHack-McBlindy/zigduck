@@ -3,7 +3,7 @@
   ...
 } : let
   inherit (lib) mkOption types mkEnableOption;
-  Types = import ./types.nix { inherit lib; };
+  Types = import ./../types { inherit lib; };
 in {
   options.house.presence = {
     enable = lib.mkOption {
@@ -26,7 +26,7 @@ in {
         IPs or `host:port` that indicate presence when reachable.
         If any probe answers, the Zigduck presence state is considered `home` regardless of
         motion or door state. Defaults to port 80 when no port is given.
-        A TCP connection that is refused also counts as reachable — it proves
+        A TCP connection that is refused also counts as reachable - it proves
         the device is on the LAN, even if nothing is listening.
       '';
     };

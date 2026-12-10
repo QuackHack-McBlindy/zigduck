@@ -5,7 +5,7 @@
   ...
 } : let
   inherit (lib) mkOption types;
-  Types = import ./types.nix { inherit lib; };
+  Types = import ./../types { inherit lib; };
 in {
 
   options.house.dashboard = mkOption {
