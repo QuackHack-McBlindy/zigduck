@@ -16,6 +16,7 @@ from .config import (
 )
 from .utils import LIGHT_TYPES, ONOFF_TYPES, ROOM_ORDER, sort_devices
 from .yo import clean_cli_output, parse_yo_block
+from .cache import load_devices, save_devices
 
 
 async def _safe(coro, default=None, label=""):
@@ -43,14 +44,13 @@ class Controller(QObject):
 
     def __init__(self):
         super().__init__()
-        self._devices: list[dict] = []
-        self._states: dict = {}
+        self._devices, self._states = load_devices()
         self._notifications: list = []
         self._cards: list = []
-        self._scenes: dict = {"names": [], "colors": {}, "dark": {}}
-        self._room_meta: dict = {}
+        self._scenes = load_scenes()
+        self._room_meta = load_room_meta()
         self._device_meta: dict = {}
-        self._base_topic = "zigduck"
+        self._base_topic = load_base_topic()
         self._refreshing = False
         self._net = QNetworkAccessManager()
         self._device_meta_loaded = False
@@ -63,7 +63,6 @@ class Controller(QObject):
         self._tv_state: dict = {}
         self._tv_icons: dict | None = None
         self._epg: dict | None = None
-
 
     @property
     def devices(self): return self._devices
@@ -100,7 +99,6 @@ class Controller(QObject):
     def state_for(self, device): return self._states.get(device.get("friendly_name"), {})
     def rooms(self): return self._compute_rooms()
 
-
     async def _load_states(self):
         out = await _safe(run_cli(["--state-json"], 30), "", "state-json")
         try:
@@ -125,7 +123,6 @@ class Controller(QObject):
             print(f"Zigduck: could not read epg.json: {e}", file=sys.stderr)
             self._epg = None
         return self._epg
-
 
     def _http_get(self, url, timeout=10):
         loop = asyncio.get_event_loop()
@@ -161,7 +158,6 @@ class Controller(QObject):
                 self._states.setdefault(device["friendly_name"], {}).update(updates)
         except Exception:
             pass
-
 
     async def refresh(self):
         if self._refreshing:
@@ -249,6 +245,7 @@ class Controller(QObject):
                 f"● {len(devices)} devices · {len(states)} states"
                 f" · {datetime.now().strftime('%H:%M:%S')}"
             )
+            save_devices(self._devices, self._states)
         except Exception as e:
             self.status_changed.emit(f"✗ {str(e)[:60]}")
             print(f"Zigduck refresh failed: {e}", file=sys.stderr)
@@ -348,7 +345,6 @@ class Controller(QObject):
         return any(slugify(k) == slug and v.get("entertainment")
                    for k, v in meta.items())
 
-
     async def set_device_state(self, device, state):
         name = device["friendly_name"]
         self.status_changed.emit(f"… {name} {state}")
@@ -445,7 +441,6 @@ class Controller(QObject):
         except CliError as e:
             self.status_changed.emit(f"✗ {str(e)[:60]}")
 
-
     async def load_alarms_and_timers(self):
         a_out = await _safe(run_cli(["alarm", "list"], 15), "[]", "alarm list")
         t_out = await _safe(run_cli(["timer", "list"], 15), "[]", "timer list")
@@ -490,6 +485,54 @@ class Controller(QObject):
             await self.load_alarms_and_timers()
         except CliError as e:
             self.status_changed.emit(f"✗ {str(e)[:60]}")
+
+
+    async def tv_scrape(self) -> bool:
+        self.status_changed.emit("… scraping for tv channels")
+        target = resolve_path("epg.json")
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+        except (PermissionError, OSError):
+            from pathlib import Path
+            target = Path.home() / ".local" / "share" / "zigduck" / "epg.json"
+            try:
+                target.parent.mkdir(parents=True, exist_ok=True)
+            except OSError as e:
+                self.status_changed.emit(f"✗ cannot create dir: {str(e)[:50]}")
+                return False
+        try:
+            await run_cmd(["zigduck-epg", "--json-out", str(target)], 120)
+            self.status_changed.emit("● scraper done")
+            await self.load_epg()
+            return True
+        except CliError as e:
+            self.status_changed.emit(f"✗ {str(e)[:60]}")
+            return False
+
+    async def add_alarm(self, time_str: str, name: str = ""):
+        self.status_changed.emit(f"… adding alarm {time_str}")
+        args = ["alarm", "add", "--time", time_str]
+        if name:
+            args += ["--name", name]
+        try:
+            await run_cli(args)
+            await self.load_alarms_and_timers()
+            self.status_changed.emit("● alarm added")
+        except CliError as e:
+            self.status_changed.emit(f"✗ {str(e)[:60]}")
+
+    async def add_timer(self, minutes: int, name: str = ""):
+        self.status_changed.emit(f"… adding timer {minutes}m")
+        args = ["timer", "add", "--minutes", str(minutes)]
+        if name:
+            args += ["--name", name]
+        try:
+            await run_cli(args)
+            await self.load_alarms_and_timers()
+            self.status_changed.emit("● timer added")
+        except CliError as e:
+            self.status_changed.emit(f"✗ {str(e)[:60]}")
+            
 
 
     async def ping_host(self, device):
@@ -551,7 +594,6 @@ class Controller(QObject):
         self.ping_updated.emit(name, self._ping_results[name])
         self.status_changed.emit("✗ ping binary not found — add iputils to systemPackages")
 
-
     def tv_get_state(self, tv_key):
         return self._tv_state.setdefault(tv_key, {
             "power": False, "volume": 50,
@@ -585,7 +627,6 @@ class Controller(QObject):
             return_exceptions=True,
         )
         self.status_changed.emit("● done")
-
 
     async def chat_preview(self, text):
         text = text.strip()
@@ -633,7 +674,6 @@ class Controller(QObject):
         self._chat_messages = []
         self.chat_updated.emit(self._chat_messages)
 
-
     def generate_scene_draft(self):
         on_lights = [
             d for d in self._devices
@@ -671,7 +711,6 @@ class Controller(QObject):
             lines.append(f'    "{_esc(d["friendly_name"])}" = {{ {"; ".join(parts)}; }};')
         lines.append("};")
         return "\n".join(lines)
-
 
     def devices_in_room(self, room):
         if not room:

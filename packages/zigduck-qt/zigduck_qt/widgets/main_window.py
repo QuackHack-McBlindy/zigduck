@@ -5,9 +5,9 @@ from datetime import datetime
 from PySide6.QtCore import Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QDesktopServices
 from PySide6.QtWidgets import (
-    QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
+    QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QMainWindow, QMenu, QPushButton, QScrollArea,
-    QSlider, QVBoxLayout, QWidget,
+    QSizePolicy, QSlider, QVBoxLayout, QWidget,
 )
 
 from ..controller import Controller
@@ -15,7 +15,7 @@ from .alarms_view import AlarmsView
 from .card_detail_dialog import CardDetailDialog
 from .cards_panel import CardsPanel
 from .chat_view import ChatView
-from .device_card import DeviceCard
+from .device_row import DeviceRow
 from .device_detail import DeviceDetailDialog
 from .room_strip import RoomStrip
 from .scene_draft_dialog import SceneDraftDialog
@@ -30,17 +30,19 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.controller = controller
         self._selected_room: str | None = None
-        self._device_cards: dict[str, DeviceCard] = {}
+        self._device_rows: dict[str, DeviceRow] = {}
         self._brightness_debounce: QTimer | None = None
 
         self._chat_active = False
         self._alarms_view = False
         self._tv_view = False
         self._rooms: list[str] = []
+        self._cards_collapsed = False
+        self._scenes_collapsed = False
 
         self.setWindowTitle("Zigduck")
         self.resize(840, 940)
-        self.setMinimumSize(620, 640)
+        self.setMinimumSize(360, 400)
 
         self._cards_panel = CardsPanel()
         self._cards_panel.card_clicked.connect(self._open_card_detail)
@@ -63,6 +65,14 @@ class MainWindow(QMainWindow):
         self._auto_refresh.setInterval(15_000)
         self._auto_refresh.timeout.connect(self._do_refresh)
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        w = self.width()
+        if hasattr(self, "_status_info"):
+            self._status_info.setVisible(w >= 550)
+        if hasattr(self, "_title_lbl"):
+            self._title_lbl.setVisible(w >= 420)
+
     def _build_ui(self):
         central = QWidget()
         self.setCentralWidget(central)
@@ -74,20 +84,28 @@ class MainWindow(QMainWindow):
 
         self._room_strip = RoomStrip()
         self._room_strip.room_selected.connect(self._on_room_selected)
-        root.addWidget(self._room_strip)
+
+        room_scroll = QScrollArea()
+        room_scroll.setWidget(self._room_strip)
+        room_scroll.setWidgetResizable(True)
+        room_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        room_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        room_scroll.setFrameShape(QFrame.NoFrame)
+        room_scroll.setFixedHeight(76)
+        root.addWidget(room_scroll)
 
         root.addWidget(self._build_brightness_bar())
         root.addWidget(self._build_search_bar())
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         scroll.setFrameShape(QFrame.NoFrame)
 
         self._content = QWidget()
         self._content_lay = QVBoxLayout(self._content)
         self._content_lay.setContentsMargins(16, 14, 16, 14)
-        self._content_lay.setSpacing(14)
+        self._content_lay.setSpacing(10)
         scroll.setWidget(self._content)
         root.addWidget(scroll, 1)
 
@@ -124,14 +142,16 @@ class MainWindow(QMainWindow):
         duck.setStyleSheet("font-size: 20px;")
         row.addWidget(duck)
 
-        title = QLabel("ZIGDUCK")
-        title.setObjectName("appTitle")
-        row.addWidget(title)
+        self._title_lbl = QLabel("ZIGDUCK")
+        self._title_lbl.setObjectName("appTitle")
+        self._title_lbl.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
+        row.addWidget(self._title_lbl)
 
         row.addStretch(1)
 
         self._status_info = QLabel("")
         self._status_info.setObjectName("statusInfo")
+        self._status_info.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
         row.addWidget(self._status_info)
 
         refresh = QPushButton("↻")
@@ -161,6 +181,7 @@ class MainWindow(QMainWindow):
         self._brightness_slider = QSlider(Qt.Horizontal)
         self._brightness_slider.setRange(0, 100)
         self._brightness_slider.setValue(100)
+        self._brightness_slider.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self._brightness_slider.valueChanged.connect(self._on_brightness_changed)
         row.addWidget(self._brightness_slider, 1)
 
@@ -185,11 +206,22 @@ class MainWindow(QMainWindow):
         self._search.setPlaceholderText(
             "Search devices / chat with devices…")
         self._search.setClearButtonEnabled(True)
+        self._search.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self._search.textChanged.connect(self._on_search_changed)
         self._search.returnPressed.connect(self._on_search_submit)
         row.addWidget(self._search)
 
         return bar
+
+    def _section_header(self, title, collapsed, on_toggle):
+        btn = QPushButton()
+        btn.setObjectName("sectionLabel")
+        btn.setFlat(True)
+        btn.setCursor(Qt.PointingHandCursor)
+        arrow = "▸" if collapsed else "▾"
+        btn.setText(f"{arrow} {title}")
+        btn.clicked.connect(on_toggle)
+        return btn
 
     def _connect_signals(self):
         self.controller.status_changed.connect(self._status.setText)
@@ -201,25 +233,22 @@ class MainWindow(QMainWindow):
         self.controller.notifications_changed.connect(self._on_notifications)
 
     def start(self):
+        if self.controller.devices:
+            self._on_devices(self.controller.devices)
+            self._on_states(self.controller.states)
+            self._on_rooms(self.controller.rooms())
+            self._on_scenes(self.controller.scenes)
+            self._on_notifications(self.controller.notifications)
+            self._cards_panel.set_cards(self.controller.cards)
+
         QTimer.singleShot(0, self._do_refresh)
         self._auto_refresh.start()
 
     def _do_refresh(self):
         asyncio.create_task(self.controller.refresh())
 
-
     def _on_rooms(self, rooms):
-        devices = self.controller.devices
-        room_map: dict[str, int] = {}
-        for d in devices:
-            r = d.get("room") or "other"
-            room_map[r] = room_map.get(r, 0) + 1
-
         print(f"Zigduck[rooms]: {list(rooms or [])}", file=sys.stderr)
-        print(f"Zigduck[room_counts]: {room_map}", file=sys.stderr)
-        print(f"Zigduck[room_meta keys]: {list(self.controller.room_meta.keys())}",
-              file=sys.stderr)
-
         self._rooms = list(rooms or [])
         self._room_strip.set_rooms(
             self._rooms,
@@ -237,8 +266,8 @@ class MainWindow(QMainWindow):
         self._rebuild_content()
 
     def _on_states(self, _states):
-        for name, card in self._device_cards.items():
-            card.update_state(self.controller.states.get(name, {}))
+        for name, row in self._device_rows.items():
+            row.update_state(self.controller.states.get(name, {}))
 
     def _on_notifications(self, notifs):
         n = len(notifs)
@@ -333,9 +362,9 @@ class MainWindow(QMainWindow):
             if w is not None and w not in self._persistent:
                 w.deleteLater()
 
-        for card in self._device_cards.values():
-            card.deleteLater()
-        self._device_cards.clear()
+        for row in self._device_rows.values():
+            row.deleteLater()
+        self._device_rows.clear()
 
         q = self._search.text().strip().lower()
 
@@ -384,6 +413,7 @@ class MainWindow(QMainWindow):
 
         title = QLabel(f"SEARCH: {q.upper()}")
         title.setObjectName("centerTitle")
+        title.setWordWrap(True)
         self._content_lay.addWidget(title)
 
         if not matches:
@@ -392,28 +422,26 @@ class MainWindow(QMainWindow):
                 f"Press Enter to chat with devices."
             )
             hint.setObjectName("emptyHint")
+            hint.setWordWrap(True)
             hint.setStyleSheet(
                 "font-style: italic; padding: 20px; font-size: 13px;")
             self._content_lay.addWidget(hint)
             return
 
-        self._content_lay.addWidget(self._device_grid(matches))
+        self._content_lay.addWidget(self._device_list(matches))
 
-    def _device_grid(self, devices):
-        grid_host = QWidget()
-        grid = QGridLayout(grid_host)
-        grid.setContentsMargins(0, 0, 0, 0)
-        grid.setSpacing(10)
-        cols = 2
-        for i, d in enumerate(devices):
-            card = DeviceCard(d, self.controller.state_for(d))
-            card.clicked.connect(self._open_device_detail)
-            card.toggled.connect(self._on_toggle)
-            self._device_cards[d["friendly_name"]] = card
-            grid.addWidget(card, i // cols, i % cols)
-        for c in range(cols):
-            grid.setColumnStretch(c, 1)
-        return grid_host
+    def _device_list(self, devices):
+        host = QWidget()
+        v = QVBoxLayout(host)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(2)
+        for d in devices:
+            row = DeviceRow(d, self.controller.state_for(d), self.controller)
+            row.clicked.connect(self._open_device_detail)
+            row.toggled.connect(self._on_toggle)
+            self._device_rows[d["friendly_name"]] = row
+            v.addWidget(row)
+        return host
 
     def _build_alarms(self):
         self._content_lay.addWidget(
@@ -447,6 +475,7 @@ class MainWindow(QMainWindow):
     def _build_room_view(self):
         title = QLabel(self._selected_room.upper())
         title.setObjectName("centerTitle")
+        title.setWordWrap(True)
         self._content_lay.addWidget(title)
 
         if self.controller.room_is_entertainment(self._selected_room):
@@ -460,7 +489,15 @@ class MainWindow(QMainWindow):
             self._content_lay.addWidget(hint)
             return
 
-        self._content_lay.addWidget(self._device_grid(devs))
+        self._content_lay.addWidget(self._device_list(devs))
+
+    def _toggle_cards(self):
+        self._cards_collapsed = not self._cards_collapsed
+        self._rebuild_content()
+
+    def _toggle_scenes(self):
+        self._scenes_collapsed = not self._scenes_collapsed
+        self._rebuild_content()
 
     def _build_home_view(self):
         if not self.controller.devices:
@@ -473,28 +510,21 @@ class MainWindow(QMainWindow):
                 "    cat /etc/devices.json"
             )
             hint.setObjectName("emptyHint")
+            hint.setWordWrap(True)
             hint.setStyleSheet(
                 "padding: 20px; font-size: 13px; line-height: 1.6;")
             self._content_lay.addWidget(hint)
             return
 
-        room_map: dict[str, int] = {}
-        for d in self.controller.devices:
-            r = d.get("room") or "other"
-            room_map[r] = room_map.get(r, 0) + 1
-        summary = " · ".join(
-            f"{k}: {v}" for k, v in sorted(room_map.items()))
-        diag = QLabel(f"ROOMS  {summary}")
-        diag.setObjectName("sectionLabel")
-        diag.setStyleSheet(
-            "font-family: monospace; font-size: 11px; opacity: 0.7;")
-        self._content_lay.addWidget(diag)
+        self._content_lay.addWidget(self._section_header(
+            "CARDS", self._cards_collapsed, self._toggle_cards))
+        if not self._cards_collapsed:
+            self._content_lay.addWidget(self._cards_panel)
 
-        self._content_lay.addWidget(self._cards_panel)
-        scenes_title = QLabel("SCENES")
-        scenes_title.setObjectName("sectionLabel")
-        self._content_lay.addWidget(scenes_title)
-        self._content_lay.addWidget(self._scene_grid)
+        self._content_lay.addWidget(self._section_header(
+            "SCENES", self._scenes_collapsed, self._toggle_scenes))
+        if not self._scenes_collapsed:
+            self._content_lay.addWidget(self._scene_grid)
 
     def _show_settings_menu(self):
         menu = QMenu(self)

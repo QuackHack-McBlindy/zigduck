@@ -1,10 +1,9 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget,
 )
 
 from ..icons import icon_widget
-from ..utils import time_ago
 
 
 class CardsPanel(QFrame):
@@ -16,14 +15,7 @@ class CardsPanel(QFrame):
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(6)
-
-        header = QHBoxLayout()
-        title = QLabel("CARDS")
-        title.setObjectName("sectionLabel")
-        header.addWidget(title)
-        header.addStretch(1)
-        root.addLayout(header)
+        root.setSpacing(4)
 
         self._list = QVBoxLayout()
         self._list.setSpacing(4)

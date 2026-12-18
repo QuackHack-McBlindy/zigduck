@@ -1,8 +1,5 @@
 # **zigduck**
 
-[![Sponsors](https://img.shields.io/github/sponsors/QuackHack-McBlindy?logo=githubsponsors&label=Sponsor&style=flat&labelColor=ff1493&logoColor=fff&color=rgba(234,74,170,0.5) "")](https://github.com/sponsors/QuackHack-McBlindy) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Sponsor?style=flat&logo=buymeacoffee&logoColor=fff&labelColor=ff1493&color=ff1493)](https://buymeacoffee.com/quackhackmcblindy)
-
-<br>
 
 <div align="center">
   <a href="https://quackhack-mcblindy.github.io/zigduck">
@@ -32,8 +29,11 @@
 <!-- VERSIONS_END -->
 
 
+  [![GitHub Sponsors](.github/sponsor.svg)](https://github.com/sponsors/QuackHack-McBlindy)
+  [![Buy Me a Coffee](.github/sponsor_coffee.svg)](https://buymeacoffee.com/quackhackmcblindy)
+  
   <br>
-  <a href="https://quackhack-mcblindy.github.io/zigduck/">🦆 Zigduck Wiki</a>.
+  [![Read the docs](.github/read-docs.svg)](https://quackhack-mcblindy.github.io/zigduck/)
   <br>
 
 
@@ -231,16 +231,25 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
 │   └── 📁 zigduck-qt/          # 🦆 Qt application (Python)
 │       ├── 📝 pyproject.toml
 │       └── 📁 zigduck_qt/
-│           ├── 🐍 app.py                     
+│           ├── 📝 styles.qss
+│           ├── 🐍 app.py   
+│           ├── 🐍 cache.py
+│           ├── 🐍 cli.py
+│           ├── 🐍 config.py
+│           ├── 🐍 controller.py
+│           ├── 🐍 icons.py
+│           ├── 🐍 utils.py
+│           ├── 🐍 yo.py
 │           └── 📁 widgets/               
-│              ├── 🐍 alarms_view.py           
-│              ├── 🐍 card_detail_dialog.py # Custom cards (Graphs, ...) 
-│              ├── 🐍 chat_view.py          # Chat with your devices
-│              ├── 🐍 device_detail.py      # zigbee controller
-│              ├── 🐍 scene_grid.py         # Scenes
-│              ├── 🐍 sync_section.py       # Philipcs Hue Sync
-│              ├── 🐍 tv_detail_dialog.py   # TV (ADB) Controller
-│              └── 🐍 tv_guide_view.py      # TV-Guide
+│               ├── 🐍 alarms_view.py           
+│               ├── 🐍 card_detail_dialog.py # Custom cards (Graphs, ...) 
+│               ├── 🐍 chat_view.py          # Chat with your devices
+│               ├── 🐍 device_row.py  
+│               ├── 🐍 device_detail.py      # zigbee controller
+│               ├── 🐍 scene_grid.py         # Scenes
+│               ├── 🐍 sync_section.py       # Philipcs Hue Sync
+│               ├── 🐍 tv_detail_dialog.py   # TV (ADB) Controller
+│               └── 🐍 tv_guide_view.py      # TV-Guide
 │
 │   𝒁𝑰𝑮𝑫𝑼𝑪𝑲 𝑾𝑬𝑩 𝑭𝑹𝑶𝑵𝑻𝑬𝑵𝑫
 ├── 📁 static/                  # Web dashboard assets
@@ -262,6 +271,7 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
 
 - 100% declarative & **extremely** flexible
 - Smart Home in git.
+- Smart Home with **ZERO** hallucinations!
 - Runs next to/instead of Home Assistant.
 - Very fast (Rust tokio async runtime)
 - 8 Automation types (including natural language)

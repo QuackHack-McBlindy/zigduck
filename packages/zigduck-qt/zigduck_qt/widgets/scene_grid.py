@@ -30,13 +30,13 @@ class SceneGrid(QWidget):
         for i, name in enumerate(names):
             btn = self._make_scene_button(
                 name, colors.get(name, []), dark.get(name, False))
-            self._grid.addWidget(btn, i // 2, i % 2)
+            self._grid.addWidget(btn, i, 0)
 
     def _make_scene_button(self, name: str, palette: list[str],
                            is_dark: bool) -> QPushButton:
         btn = QPushButton(name)
         btn.setCursor(Qt.PointingHandCursor)
-        btn.setMinimumHeight(46)
+        btn.setMinimumHeight(36)
         btn.setObjectName("sceneButton")
 
         text_color = "#ffffff" if is_dark else "#000000"

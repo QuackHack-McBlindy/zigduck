@@ -2,6 +2,8 @@ import asyncio
 import sys
 
 from PySide6.QtWidgets import QApplication
+import PySide6.QtSvg 
+
 from qasync import QEventLoop
 
 from .app import ZigduckApp

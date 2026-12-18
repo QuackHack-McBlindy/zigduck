@@ -3,9 +3,10 @@ from datetime import datetime
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
+from ..icons import icon_pixmap
 from ..utils import fmt_hhmm, parse_epg_time
 
 
@@ -20,6 +21,37 @@ class TvGuideView(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
 
+        action_row = QHBoxLayout()
+        action_row.setContentsMargins(0, 0, 0, 0)
+        action_row.setSpacing(8)
+        action_row.addStretch(1)
+
+        self._scrape_btn = QPushButton()
+        self._scrape_btn.setObjectName("iconBtn")
+        self._scrape_btn.setFixedSize(30, 30)
+        self._scrape_btn.setCursor(Qt.PointingHandCursor)
+        self._scrape_btn.setToolTip("Scrape fresh EPG (tv-scraper)")
+        shovel = icon_pixmap("mdi:shovel", 14)
+        if shovel is not None:
+            from PySide6.QtGui import QIcon
+            self._scrape_btn.setIcon(QIcon(shovel))
+        self._scrape_btn.clicked.connect(self._do_scrape)
+        action_row.addWidget(self._scrape_btn)
+
+        self._refresh_btn = QPushButton()
+        self._refresh_btn.setObjectName("iconBtn")
+        self._refresh_btn.setFixedSize(30, 30)
+        self._refresh_btn.setCursor(Qt.PointingHandCursor)
+        self._refresh_btn.setToolTip("Reload EPG from disk")
+        refresh = icon_pixmap("mdi:refresh", 14)
+        if refresh is not None:
+            from PySide6.QtGui import QIcon
+            self._refresh_btn.setIcon(QIcon(refresh))
+        self._refresh_btn.clicked.connect(self._do_reload)
+        action_row.addWidget(self._refresh_btn)
+
+        lay.addLayout(action_row)
+
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -31,13 +63,27 @@ class TvGuideView(QWidget):
         scroll.setWidget(self._inner)
         lay.addWidget(scroll)
 
-        self._rendered = False
-
     def refresh_epg(self):
         async def _load():
             await self.controller.load_epg()
             self._render()
         asyncio.create_task(_load())
+
+    def _do_scrape(self):
+        async def _run():
+            self._scrape_btn.setEnabled(False)
+            self._refresh_btn.setEnabled(False)
+            try:
+                ok = await self.controller.tv_scrape()
+                if ok:
+                    self._render()
+            finally:
+                self._scrape_btn.setEnabled(True)
+                self._refresh_btn.setEnabled(True)
+        asyncio.create_task(_run())
+
+    def _do_reload(self):
+        self.refresh_epg()
 
     def _render(self):
         while self._inner_lay.count():
@@ -47,7 +93,7 @@ class TvGuideView(QWidget):
 
         data = self.controller.epg
         if not data or not isinstance(data.get("channels"), list) or not data["channels"]:
-            hint = QLabel("No EPG data. Check epg.json.")
+            hint = QLabel("No EPG data. Click 🪏 to scrape.")
             hint.setObjectName("emptyHint")
             self._inner_lay.addWidget(hint)
             return

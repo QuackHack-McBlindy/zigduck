@@ -9,9 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added `cache.py` to the `zigduck-qt` package.
+- `zigduck-qt` now uses `pkgs.makeDesktopItem` to include a `.desktop` entry. 
+
 ### Changed
 
 ### Fixed
+
+- Fixed SVG rendering in `zigduck-qt`.
+- Fixed the slow startup time of `zigduck-qt`.
+- Optimized `zigduck-qt` for smaller screens.
 
 ### Removed
 

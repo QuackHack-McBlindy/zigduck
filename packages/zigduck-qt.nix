@@ -5,8 +5,9 @@
 }: let
   src = ./zigduck-qt;
   name = "zigduck-qt";
-  version = "0.1.1";
-  desc = "Zigduck desktop application";
+  version = "0.1.2";
+  desc = "Zigduck smart home desktop application";
+  icon = ./../static/icons/zigduck.png;
 in
 pkgs.python3.pkgs.buildPythonApplication {
   pname = name;
@@ -20,6 +21,7 @@ pkgs.python3.pkgs.buildPythonApplication {
 
   nativeBuildInputs = [
     pkgs.qt6.wrapQtAppsHook
+    pkgs.copyDesktopItems
   ];
 
   dependencies = with pkgs.python3.pkgs; [
@@ -32,10 +34,27 @@ pkgs.python3.pkgs.buildPythonApplication {
     pkgs.qt6.qtwayland
   ];
 
+  desktopItems = [
+    (pkgs.makeDesktopItem {
+      name           = "Zigduck";
+      desktopName    = "Zigduck";
+      comment        = desc;
+      icon           = "zigduck";
+      exec           = "zigduck-qt";
+      startupWMClass = "com.quackhack-mcblindy.zigduck";
+      terminal       = false;
+      categories     = [ "Utility" ];
+    })
+  ];
+  
+
+  
+
   postInstall = ''
     site="$out/${pkgs.python3.sitePackages}"
     mkdir -p "$site/zigduck_qt"
     cp -rv zigduck_qt/icons "$site/zigduck_qt/"
+    install -Dm644 ${icon} "$out/share/icons/hicolor/256x256/apps/zigduck.png"
   '';
 
   doCheck = false;

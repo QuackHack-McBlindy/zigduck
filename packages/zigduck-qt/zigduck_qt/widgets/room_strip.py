@@ -2,10 +2,8 @@ from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton
 
-from ..icons import ICONS_DIR
+from ..icons import icon_pixmap
 from ..utils import ROOM_EMOJI
-
-
 
 ROOM_TEXT_FALLBACK = {
     "livingroom": "LR", "kitchen": "K", "bedroom": "B",
@@ -67,24 +65,11 @@ class RoomStrip(QFrame):
 
         used_icon = False
         if icon_name:
-            key = str(icon_name).replace("mdi:", "")
-            for cand in (
-                ICONS_DIR / "mdi" / f"{key}-symbolic.png",
-                ICONS_DIR / "mdi" / f"{key}.png",
-                ICONS_DIR / "mdi" / f"{key}-symbolic.svg",
-                ICONS_DIR / "mdi" / f"{key}.svg",
-            ):
-                if not cand.exists():
-                    continue
-                ico = QIcon(str(cand))
-                if ico.isNull():
-                    continue
-                if ico.pixmap(22, 22).isNull():
-                    continue
-                btn.setIcon(ico)
+            pix = icon_pixmap(str(icon_name), 22)
+            if pix is not None and not pix.isNull():
+                btn.setIcon(QIcon(pix))
                 btn.setIconSize(QSize(22, 22))
                 used_icon = True
-                break
 
         if not used_icon:
             if room is None:

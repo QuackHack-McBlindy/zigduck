@@ -296,3 +296,32 @@ QPushButton[active="false"] {
     font-family: monospace;
     font-size: 11px;
 }
+
+#deviceRow {
+    background-color: #26272b;
+    border: 1px solid #313236;
+    border-radius: 6px;
+}
+#deviceRow:hover {
+    background-color: #2b2c31;
+    border-color: #4a4b52;
+}
+#deviceRow[offline="true"] {
+    background-color: rgba(243, 156, 18, 0.08);
+    border-color: rgba(243, 156, 18, 0.35);
+}
+#deviceRowName {
+    color: #ffffff;
+    font-weight: 500;
+    font-size: 13px;
+}
+
+QPushButton#sectionLabel {
+    background: transparent;
+    border: none;
+    text-align: left;
+    padding: 4px 2px;
+}
+QPushButton#sectionLabel:hover {
+    color: #e6e6e6;
+}

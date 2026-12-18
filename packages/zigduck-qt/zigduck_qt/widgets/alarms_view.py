@@ -2,8 +2,8 @@ import asyncio
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea,
-    QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QInputDialog, QLabel, QPushButton,
+    QScrollArea, QVBoxLayout, QWidget,
 )
 
 
@@ -40,14 +40,16 @@ class AlarmsView(QWidget):
             if item.widget():
                 item.widget().deleteLater()
 
-        self._inner_lay.addWidget(self._header("ALARMS"))
+        self._inner_lay.addWidget(
+            self._section_header("ALARMS", self._add_alarm))
         if not self.controller.alarms:
             self._inner_lay.addWidget(self._hint("No alarms."))
         else:
             for a in self.controller.alarms:
                 self._inner_lay.addWidget(self._alarm_row(a))
 
-        self._inner_lay.addWidget(self._header("TIMERS"))
+        self._inner_lay.addWidget(
+            self._section_header("TIMERS", self._add_timer))
         if not self.controller.timers:
             self._inner_lay.addWidget(self._hint("No timers."))
         else:
@@ -56,10 +58,23 @@ class AlarmsView(QWidget):
 
         self._inner_lay.addStretch(1)
 
-    def _header(self, text):
-        lbl = QLabel(text)
+    def _section_header(self, title, on_add):
+        w = QWidget()
+        h = QHBoxLayout(w)
+        h.setContentsMargins(0, 4, 0, 4)
+        h.setSpacing(8)
+        lbl = QLabel(title)
         lbl.setObjectName("sectionLabel")
-        return lbl
+        h.addWidget(lbl)
+        h.addStretch(1)
+        add = QPushButton("+")
+        add.setObjectName("iconBtn")
+        add.setFixedSize(26, 26)
+        add.setCursor(Qt.PointingHandCursor)
+        add.setToolTip(f"Add {title.lower()}")
+        add.clicked.connect(on_add)
+        h.addWidget(add)
+        return w
 
     def _hint(self, text):
         lbl = QLabel(text)
@@ -120,3 +135,30 @@ class AlarmsView(QWidget):
             lambda: asyncio.create_task(self.controller.cancel_timer(timer)))
         h.addWidget(rm)
         return row
+
+    def _add_alarm(self):
+        time_str, ok = QInputDialog.getText(
+            self, "New Alarm", "Time (HH:MM):", text="07:00")
+        if not ok:
+            return
+        time_str = time_str.strip()
+        if not time_str:
+            return
+        name, ok2 = QInputDialog.getText(
+            self, "New Alarm", "Name (optional):", text="")
+        if not ok2:
+            name = ""
+        asyncio.create_task(
+            self.controller.add_alarm(time_str, name.strip()))
+
+    def _add_timer(self):
+        minutes, ok = QInputDialog.getInt(
+            self, "New Timer", "Minutes:", value=5, minValue=1, maxValue=1440)
+        if not ok:
+            return
+        name, ok2 = QInputDialog.getText(
+            self, "New Timer", "Name (optional):", text="")
+        if not ok2:
+            name = ""
+        asyncio.create_task(
+            self.controller.add_timer(minutes, name.strip()))

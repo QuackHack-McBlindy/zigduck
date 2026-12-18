@@ -144,6 +144,25 @@ class DeviceDetailDialog(QDialog):
             b.clicked.connect(self._toggle)
             root.addWidget(b)
 
+
+        if self.device.get("type") == "blind" or state.get("position") is not None:
+            blind_row = QHBoxLayout()
+            up = QPushButton("▲ Up")
+            up.setObjectName("togglePillOff")
+            up.setFixedHeight(28)
+            up.clicked.connect(lambda: asyncio.create_task(
+                self.controller.set_device_state(self.device, "OPEN")))
+            down = QPushButton("▼ Down")
+            down.setObjectName("togglePillOff")
+            down.setFixedHeight(28)
+            down.clicked.connect(lambda: asyncio.create_task(
+                self.controller.set_device_state(self.device, "CLOSE")))
+            blind_row.addWidget(up)
+            blind_row.addWidget(down)
+            blind_row.addStretch(1)
+            root.addLayout(blind_row)
+            
+
         if self.device.get("type") in LIGHT_TYPES or \
            isinstance(state.get("brightness"), (str, int)):
             self._add_brightness(root, state)

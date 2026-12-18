@@ -1,47 +1,17 @@
+import PySide6.QtSvg  # noqa: F401
+
 from pathlib import Path
 import sys
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QLabel
 
 ICONS_DIR = Path(__file__).parent / "icons"
 MDI_DIR = ICONS_DIR / "mdi"
 
-
-def _log(msg: str) -> None:
-    print(f"Zigduck[icons] {msg}", file=sys.stderr)
-
-
-_log(f"ICONS_DIR = {ICONS_DIR}")
-_log(f"MDI_DIR exists = {MDI_DIR.exists()}")
-if MDI_DIR.exists():
-    _log(f"MDI_DIR svg={len(list(MDI_DIR.glob('*.svg')))} "
-         f"png={len(list(MDI_DIR.glob('*.png')))}")
-
-
-
-_SVG_OK: bool | None = None
-
-
-def _svg_available() -> bool:
-    global _SVG_OK
-    if _SVG_OK is not None:
-        return _SVG_OK
-    if not MDI_DIR.exists():
-        _SVG_OK = False
-        _log("SVG plugin check: no mdi dir")
-        return False
-    probe = next(MDI_DIR.glob("*.svg"), None)
-    if probe is None:
-        _SVG_OK = False
-        _log("SVG plugin check: no .svg to probe")
-        return False
-    pix = QIcon(str(probe)).pixmap(16, 16)
-    _SVG_OK = not pix.isNull()
-    _log(f"SVG plugin available: {_SVG_OK} (probe={probe.name})")
-    return _SVG_OK
-
+_SYMBOLIC_COLOR = QColor("#e6e6e6")
 
 FA_EMOJI = {
     "fa-bitcoin": "₿", "fa-monero": "ɱ", "fa-bolt": "⚡",
@@ -64,7 +34,6 @@ MDI_EMOJI = {
     "nas": "🗄️", "server": "🖥️", "server-network": "🖥️", "laptop": "💻",
 }
 
-
 MDI_TEXT = {
     "bed": "B", "door": "D", "food-fork-drink": "K", "sofa": "S",
     "dots-horizontal": "·", "television": "TV", "toilet": "WC",
@@ -77,25 +46,6 @@ MDI_TEXT = {
 
 FA_PREFIXES = ("fab ", "fas ", "far ", "fa ")
 
-_MISSING_MDI: set[str] = set()
-
-
-def _resolve_mdi(key: str) -> Path | None:
-    """PNG first (no plugin needed), SVG as fallback."""
-    for name in (
-        f"{key}-symbolic.png",
-        f"{key}.png",
-        f"{key}-symbolic.svg",
-        f"{key}.svg",
-    ):
-        p = MDI_DIR / name
-        if p.exists():
-            return p
-    if key not in _MISSING_MDI:
-        _MISSING_MDI.add(key)
-        _log(f"MDI icon not found on disk: {key}")
-    return None
-
 
 def _text_label(text: str, size: int) -> QLabel:
     lbl = QLabel(text)
@@ -103,6 +53,50 @@ def _text_label(text: str, size: int) -> QLabel:
     lbl.setStyleSheet(f"font-size: {size - 1}px; font-weight: 600;")
     lbl.setFixedWidth(size + 6)
     return lbl
+
+
+def _resolve_mdi(key: str) -> Path | None:
+    for name in (
+        f"{key}-symbolic.svg",
+        f"{key}.svg",
+        f"{key}-symbolic.png",
+        f"{key}.png",
+    ):
+        p = MDI_DIR / name
+        if p.exists():
+            return p
+    return None
+
+
+def svg_to_pixmap(path: Path, size: int, color: QColor | None = _SYMBOLIC_COLOR) -> QPixmap | None:
+    try:
+        renderer = QSvgRenderer(str(path))
+    except Exception:
+        return None
+    if not renderer.isValid():
+        return None
+    pix = QPixmap(size, size)
+    pix.fill(Qt.transparent)
+    painter = QPainter(pix)
+    painter.setRenderHint(QPainter.Antialiasing, True)
+    renderer.render(painter)
+    if color is not None:
+        painter.setCompositionMode(QPainter.CompositionMode_SourceIn)
+        painter.fillRect(pix.rect(), color)
+    painter.end()
+    return pix
+
+
+def icon_pixmap(name: str | None, size: int = 16, color: QColor | None = _SYMBOLIC_COLOR) -> QPixmap | None:
+    if not name:
+        return None
+    n = str(name).strip()
+    if n.startswith("mdi:"):
+        n = n[4:]
+    path = _resolve_mdi(n)
+    if path is None:
+        return None
+    return svg_to_pixmap(path, size, color)
 
 
 def icon_widget(name: str | None, size: int = 16) -> QLabel:
@@ -120,31 +114,13 @@ def icon_widget(name: str | None, size: int = 16) -> QLabel:
 
     key = n[4:] if n.startswith("mdi:") else n
 
-    if _svg_available():
-        path = _resolve_mdi(key)
-        if path:
-            ico = QIcon(str(path))
-            pix = ico.pixmap(size, size)
-            if not pix.isNull():
-                lbl = QLabel()
-                lbl.setAlignment(Qt.AlignCenter)
-                lbl.setPixmap(pix)
-                lbl.setFixedWidth(size + 6)
-                return lbl
-            _log(f"pixmap null for {path}")
-    else:
-
-        for ext in ("-symbolic.png", ".png"):
-            p = MDI_DIR / f"{key}{ext}"
-            if p.exists():
-                ico = QIcon(str(p))
-                pix = ico.pixmap(size, size)
-                if not pix.isNull():
-                    lbl = QLabel()
-                    lbl.setAlignment(Qt.AlignCenter)
-                    lbl.setPixmap(pix)
-                    lbl.setFixedWidth(size + 6)
-                    return lbl
+    pix = icon_pixmap(key, size)
+    if pix is not None and not pix.isNull():
+        lbl = QLabel()
+        lbl.setAlignment(Qt.AlignCenter)
+        lbl.setPixmap(pix)
+        lbl.setFixedWidth(size + 6)
+        return lbl
 
     return _text_label(
         MDI_EMOJI.get(key) or MDI_TEXT.get(key) or "•", size)
