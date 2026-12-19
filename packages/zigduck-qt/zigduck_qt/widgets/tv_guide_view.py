@@ -49,6 +49,8 @@ class TvGuideView(QWidget):
         if refresh is not None:
             from PySide6.QtGui import QIcon
             self._refresh_btn.setIcon(QIcon(refresh))
+        else:
+            self._refresh_btn.setText("↻")
         self._refresh_btn.clicked.connect(self._do_reload)
         action_row.addWidget(self._refresh_btn)
 
@@ -63,7 +65,7 @@ class TvGuideView(QWidget):
         self._inner_lay.setContentsMargins(0, 0, 0, 0)
         self._inner_lay.setSpacing(6)
         scroll.setWidget(self._inner)
-        lay.addWidget(scroll)
+        lay.addWidget(scroll, 1)
 
     def refresh_epg(self):
         async def _load():

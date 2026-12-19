@@ -213,6 +213,12 @@ class Controller(QObject):
                     d["controls"] = cfg["controls"]
 
             self._devices = merged
+
+            for name, old_state in self._states.items():
+                if name in states and "color" in old_state:
+                    if "color" not in states[name]:
+                        states[name]["color"] = old_state["color"]
+
             self._states = states
             self._notifications = notif_arr
 

@@ -1,13 +1,16 @@
+
 import asyncio
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy,
+    QGraphicsDropShadowEffect,
 )
 
 from ..icons import icon_widget
 from ..utils import (
-    LIGHT_TYPES, ONOFF_TYPES, battery_color, color_from_state,
+    ONOFF_TYPES, battery_color, color_from_state,
     is_offline, is_truthy,
 )
 
@@ -58,14 +61,35 @@ class DeviceRow(QFrame):
         name_lbl.setObjectName("deviceRowName")
         name_lbl.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         name_lbl.setToolTip(name)
+
         if offline:
             name_lbl.setStyleSheet("color: #f39c12; font-weight: 600;")
+
         root.addWidget(name_lbl, 1)
 
         self._add_badges(root)
 
         if self.device.get("type") in ONOFF_TYPES:
             root.addWidget(self._build_toggle())
+
+        if self._state.get("position") is not None:
+            up = QPushButton("↑")
+            up.setToolTip("Open")
+            up.setFixedSize(28, 26)
+            up.clicked.connect(lambda: self._send_command("OPEN"))
+            root.addWidget(up)
+
+            down = QPushButton("↓")
+            down.setToolTip("Close")
+            down.setFixedSize(28, 26)
+            down.clicked.connect(lambda: self._send_command("CLOSE"))
+            root.addWidget(down)
+
+    def _send_command(self, command):
+        if self.controller:
+            asyncio.create_task(
+                self.controller.set_device_state(self.device, command)
+            )
 
     def _add_badges(self, root):
         st = self._state
@@ -84,20 +108,23 @@ class DeviceRow(QFrame):
             try:
                 b = int(st["battery"])
                 lbl = QLabel(f"🔋 {b}%")
-                lbl.setStyleSheet(f"color: {battery_color(b)}; font-weight: 600;")
+                lbl.setStyleSheet(
+                    f"color: {battery_color(b)}; font-weight: 600;"
+                )
                 root.addWidget(lbl)
             except (TypeError, ValueError):
                 pass
 
         if "contact" in st:
-            closed = is_truthy(st["contact"])
-            root.addWidget(QLabel("🚪 closed" if closed else "🚪 OPEN"))
+            opened = not is_truthy(st["contact"])
+            root.addWidget(QLabel("open" if opened else "close"))
 
-        if "power" in st and not self.device.get("type") in ONOFF_TYPES:
+        if "power" in st and self.device.get("type") not in ONOFF_TYPES:
             try:
                 root.addWidget(QLabel(f"⚡ {float(st['power']):.0f}W"))
             except (TypeError, ValueError):
                 pass
+                
 
     def _build_toggle(self):
         is_on = self._state.get("state") == "ON"
@@ -106,14 +133,30 @@ class DeviceRow(QFrame):
         btn.setCursor(Qt.PointingHandCursor)
         btn.setFixedHeight(24)
 
-        if is_on and self.device.get("type") in LIGHT_TYPES:
+        btn.setGraphicsEffect(None)
+        btn.setStyleSheet("")
+
+        if is_on:
             hex_val = color_from_state(self._state)
+
             if hex_val:
-                btn.setStyleSheet(f"background-color: {hex_val}; color: #000;")
+                btn.setStyleSheet(
+                    f"background-color: {hex_val};"
+                    f"color: #000;"
+                    f"border: 1px solid {hex_val};"
+                )
+
+                glow = QGraphicsDropShadowEffect(btn)
+                glow.setBlurRadius(18)
+                glow.setOffset(0, 0)
+                glow.setColor(QColor(hex_val))
+                btn.setGraphicsEffect(glow)
 
         btn.clicked.connect(
-            lambda: self.toggled.emit(self.device, "toggle"))
+            lambda: self.toggled.emit(self.device, "toggle")
+        )
         return btn
+
 
     def update_state(self, state: dict) -> None:
         self._state = state or {}
@@ -123,3 +166,4 @@ class DeviceRow(QFrame):
         if e.button() == Qt.LeftButton:
             self.clicked.emit(self.device)
         super().mousePressEvent(e)
+

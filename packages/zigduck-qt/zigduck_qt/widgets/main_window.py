@@ -70,8 +70,7 @@ class MainWindow(QMainWindow):
         w = self.width()
         if hasattr(self, "_status_info"):
             self._status_info.setVisible(w >= 550)
-        if hasattr(self, "_title_lbl"):
-            self._title_lbl.setVisible(w >= 420)
+
 
     def _build_ui(self):
         central = QWidget()
@@ -144,7 +143,8 @@ class MainWindow(QMainWindow):
 
         self._title_lbl = QLabel("ZIGDUCK")
         self._title_lbl.setObjectName("appTitle")
-        self._title_lbl.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
+        self._title_lbl.setMinimumWidth(75)
+        self._title_lbl.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Preferred)
         row.addWidget(self._title_lbl)
 
         row.addStretch(1)
@@ -381,7 +381,8 @@ class MainWindow(QMainWindow):
         else:
             self._build_home_view()
 
-        self._content_lay.addStretch(1)
+        if not self._tv_view:
+            self._content_lay.addStretch(1)
 
         for w in self._persistent:
             if w.parent() is not None:
@@ -456,7 +457,7 @@ class MainWindow(QMainWindow):
         self._content_lay.addWidget(
             self._build_back_header("TV GUIDE", self._close_tv_guide))
         self._tv_guide_widget.refresh_epg()
-        self._content_lay.addWidget(self._tv_guide_widget)
+        self._content_lay.addWidget(self._tv_guide_widget, 1)
 
     def _close_tv_guide(self):
         self._tv_view = False
