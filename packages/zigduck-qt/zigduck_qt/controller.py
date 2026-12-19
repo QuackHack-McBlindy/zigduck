@@ -115,13 +115,26 @@ class Controller(QObject):
         except Exception:
             return []
 
+    def _epg_path(self):
+        from pathlib import Path
+        return Path.home() / ".local" / "share" / "zigduck" / "epg.json"
+
     async def load_epg(self):
-        path = resolve_path("epg.json")
+        path = self._epg_path()
         try:
-            self._epg = json.loads(path.read_text())
-        except Exception as e:
-            print(f"Zigduck: could not read epg.json: {e}", file=sys.stderr)
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError("EPG root must be a JSON object")
+            channels = data.get("channels")
+            if not isinstance(channels, list):
+                raise ValueError("EPG JSON has no 'channels' list")
+            self._epg = data
+            self.status_changed.emit(
+                f"● EPG loaded · {len(channels)} channels")
+        except (OSError, json.JSONDecodeError, ValueError) as e:
+            print(f"Zigduck: could not read {path}: {e}", file=sys.stderr)
             self._epg = None
+            self.status_changed.emit(f"✗ EPG: {str(e)[:70]}")
         return self._epg
 
     def _http_get(self, url, timeout=10):
@@ -488,26 +501,21 @@ class Controller(QObject):
 
 
     async def tv_scrape(self) -> bool:
-        self.status_changed.emit("… scraping for tv channels")
-        target = resolve_path("epg.json")
+        target = self._epg_path()
+        self.status_changed.emit("… running zigduck-epg")
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
-        except (PermissionError, OSError):
-            from pathlib import Path
-            target = Path.home() / ".local" / "share" / "zigduck" / "epg.json"
-            try:
-                target.parent.mkdir(parents=True, exist_ok=True)
-            except OSError as e:
-                self.status_changed.emit(f"✗ cannot create dir: {str(e)[:50]}")
-                return False
-        try:
-            await run_cmd(["zigduck-epg", "--json-out", str(target)], 120)
-            self.status_changed.emit("● scraper done")
-            await self.load_epg()
-            return True
-        except CliError as e:
-            self.status_changed.emit(f"✗ {str(e)[:60]}")
+            await run_cmd(["zigduck-epg"], 120)
+        except (CliError, OSError) as e:
+            self.status_changed.emit(f"✗ zigduck-epg: {str(e)[:60]}")
             return False
+
+        if not await self.load_epg():
+            self.status_changed.emit(
+                f"✗ scraper finished, but no valid EPG at {target}")
+            return False
+        self.status_changed.emit("● EPG updated")
+        return True
 
     async def add_alarm(self, time_str: str, name: str = ""):
         self.status_changed.emit(f"… adding alarm {time_str}")

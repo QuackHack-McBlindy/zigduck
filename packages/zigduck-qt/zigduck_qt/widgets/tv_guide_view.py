@@ -35,6 +35,8 @@ class TvGuideView(QWidget):
         if shovel is not None:
             from PySide6.QtGui import QIcon
             self._scrape_btn.setIcon(QIcon(shovel))
+        else:
+            self._scrape_btn.setText("🪏")
         self._scrape_btn.clicked.connect(self._do_scrape)
         action_row.addWidget(self._scrape_btn)
 
@@ -92,7 +94,9 @@ class TvGuideView(QWidget):
                 item.widget().deleteLater()
 
         data = self.controller.epg
-        if not data or not isinstance(data.get("channels"), list) or not data["channels"]:
+        if (not isinstance(data, dict)
+                or not isinstance(data.get("channels"), list)
+                or not data["channels"]):
             hint = QLabel("No EPG data. Click 🪏 to scrape.")
             hint.setObjectName("emptyHint")
             self._inner_lay.addWidget(hint)
@@ -107,7 +111,14 @@ class TvGuideView(QWidget):
             except (TypeError, ValueError):
                 return (1, str(ch.get("id", "")))
 
-        for ch in sorted(data["channels"], key=_sort_key):
+        channels = [ch for ch in data["channels"] if isinstance(ch, dict)]
+        if not channels:
+            hint = QLabel("EPG contains no valid channel entries.")
+            hint.setObjectName("emptyHint")
+            self._inner_lay.addWidget(hint)
+            return
+
+        for ch in sorted(channels, key=_sort_key):
             self._inner_lay.addWidget(self._channel_card(ch, now, icons))
         self._inner_lay.addStretch(1)
 
@@ -136,7 +147,12 @@ class TvGuideView(QWidget):
         v.addLayout(head)
 
         parsed = []
-        for p in (ch.get("programs") or []):
+        programs = ch.get("programs")
+        if not isinstance(programs, list):
+            programs = []
+        for p in programs:
+            if not isinstance(p, dict):
+                continue
             start = parse_epg_time(p.get("start"))
             stop = parse_epg_time(p.get("stop"))
             if start and stop:

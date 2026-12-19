@@ -1,6 +1,6 @@
 import os
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 OFFLINE_MS = 2 * 24 * 60 * 60 * 1000
@@ -139,8 +139,7 @@ def sort_key(device: dict, state: dict) -> tuple:
 
 def sort_devices(devices: list[dict], states: dict) -> list[dict]:
     return sorted(devices, key=lambda d: sort_key(d, states.get(d.get("friendly_name"), {})))
-    
-    from datetime import datetime, timezone
+
 
 
 def parse_epg_time(s):
