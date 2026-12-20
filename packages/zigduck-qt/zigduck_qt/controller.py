@@ -14,7 +14,7 @@ from .config import (
     load_house_devices, load_room_meta, load_scenes,
     load_tv_icons, load_tvs, resolve_path,
 )
-from .utils import LIGHT_TYPES, ONOFF_TYPES, ROOM_ORDER, sort_devices
+from .utils import LIGHT_TYPES, ONOFF_TYPES, ROOM_ORDER, sort_devices, color_from_state
 from .yo import clean_cli_output, parse_yo_block
 from .cache import load_devices, save_devices
 
@@ -214,10 +214,22 @@ class Controller(QObject):
 
             self._devices = merged
 
+
+            for device in self._devices:
+                hue_id = device.get("hue_id")
+                name = device.get("friendly_name")
+                if hue_id is None or not name:
+                    continue
+                hue_state = states.get(str(hue_id))
+                if isinstance(hue_state, dict):
+                    states[name] = hue_state
+
             for name, old_state in self._states.items():
-                if name in states and "color" in old_state:
-                    if "color" not in states[name]:
-                        states[name]["color"] = old_state["color"]
+                if not isinstance(old_state, dict) or "color" not in old_state:
+                    continue
+                new_state = states.setdefault(name, {})
+                if isinstance(new_state, dict) and "color" not in new_state:
+                    new_state["color"] = old_state["color"]
 
             self._states = states
             self._notifications = notif_arr
@@ -366,12 +378,29 @@ class Controller(QObject):
 
     async def set_device_state(self, device, state):
         name = device["friendly_name"]
-        self.status_changed.emit(f"… {name} {state}")
+        cli_state = {
+            "OPEN": "on",
+            "CLOSE": "off",
+        }.get(str(state).upper(), state)
+        self.status_changed.emit(f"… {name} {cli_state}")
         try:
-            await run_cli(["--device", name, "--state", state])
+            await run_cli(["--device", name, "--state", cli_state])
             cur = self.state_for(device).get("state")
-            new = ("ON" if cur != "ON" else "OFF") if state == "toggle" else state.upper()
-            self._states.setdefault(name, {})["state"] = new
+            new = ("ON" if cur != "ON" else "OFF") if cli_state == "toggle" else cli_state.upper()
+            st = self._states.setdefault(name, {})
+            st["state"] = new
+
+            if new == "ON" and device.get("type") in LIGHT_TYPES:
+                saved_color = color_from_state(st)
+                if saved_color:
+                    try:
+                        await run_cli(["--device", name, "--color", saved_color])
+                    except CliError as color_error:
+                        print(
+                            f"Zigduck: could not restore colour for {name}: "
+                            f"{color_error}", file=sys.stderr)
+
+            save_devices(self._devices, self._states)
             self.states_changed.emit(self._states)
             self.status_changed.emit("● done")
         except CliError as e:
@@ -409,6 +438,7 @@ class Controller(QObject):
             st = self._states.setdefault(name, {})
             st["state"] = "ON"
             st["color"] = json.dumps({"hex": hex_val})
+            save_devices(self._devices, self._states)
             self.states_changed.emit(self._states)
         except CliError as e:
             self.status_changed.emit(f"✗ {str(e)[:60]}")

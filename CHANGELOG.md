@@ -18,7 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fixed SVG rendering in `zigduck-qt`.
 - Fixed the slow startup time of `zigduck-qt`.
+- Fixed EPG viewport height in `zigduck-qt`.
 - Optimized `zigduck-qt` for smaller screens.
+
 
 ### Removed
 

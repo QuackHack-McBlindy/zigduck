@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..icons import icon_widget
+from .toggle_style import apply_toggle_appearance
 from ..utils import (
     LIGHT_TYPES, ONOFF_TYPES, battery_color, is_offline,
     is_truthy, last_seen_ms, time_ago,
@@ -47,6 +48,7 @@ class DeviceDetailDialog(QDialog):
         self._brightness_timer = None
         self._control_timers: dict[str, QTimer] = {}
         self._ping_label = None
+        self._toggle_button = None
 
         self._build()
         controller.states_changed.connect(self._on_states_changed)
@@ -137,12 +139,11 @@ class DeviceDetailDialog(QDialog):
             self._update_ping_display()
 
         if self.device.get("type") in ONOFF_TYPES:
-            is_on = state.get("state") == "ON"
-            b = QPushButton("On" if is_on else "Off")
-            b.setObjectName("togglePillOn" if is_on else "togglePillOff")
-            b.setFixedHeight(32)
-            b.clicked.connect(self._toggle)
-            root.addWidget(b)
+            self._toggle_button = QPushButton()
+            apply_toggle_appearance(self._toggle_button, self.device, state)
+            self._toggle_button.setFixedHeight(32)
+            self._toggle_button.clicked.connect(self._toggle)
+            root.addWidget(self._toggle_button)
 
 
         if self.device.get("type") == "blind" or state.get("position") is not None:
@@ -410,5 +411,8 @@ class DeviceDetailDialog(QDialog):
         self._update_ping_display()
         QTimer.singleShot(10_000, self._update_ping_display)
 
-    def _on_states_changed(self, _states):
-        pass
+    def _on_states_changed(self, states):
+        if self._toggle_button is None:
+            return
+        state = states.get(self.device.get('friendly_name'), {})
+        apply_toggle_appearance(self._toggle_button, self.device, state)

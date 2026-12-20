@@ -1,4 +1,4 @@
-import PySide6.QtSvg  # noqa: F401
+import PySide6.QtSvg
 
 from pathlib import Path
 import sys

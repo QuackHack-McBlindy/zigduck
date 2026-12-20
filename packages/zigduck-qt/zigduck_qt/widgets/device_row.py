@@ -2,15 +2,14 @@
 import asyncio
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy,
-    QGraphicsDropShadowEffect,
 )
 
 from ..icons import icon_widget
+from .toggle_style import apply_toggle_appearance
 from ..utils import (
-    ONOFF_TYPES, battery_color, color_from_state,
+    ONOFF_TYPES, battery_color,
     is_offline, is_truthy,
 )
 
@@ -127,30 +126,10 @@ class DeviceRow(QFrame):
                 
 
     def _build_toggle(self):
-        is_on = self._state.get("state") == "ON"
-        btn = QPushButton("On" if is_on else "Off")
-        btn.setObjectName("togglePillOn" if is_on else "togglePillOff")
+        btn = QPushButton()
+        apply_toggle_appearance(btn, self.device, self._state)
         btn.setCursor(Qt.PointingHandCursor)
         btn.setFixedHeight(24)
-
-        btn.setGraphicsEffect(None)
-        btn.setStyleSheet("")
-
-        if is_on:
-            hex_val = color_from_state(self._state)
-
-            if hex_val:
-                btn.setStyleSheet(
-                    f"background-color: {hex_val};"
-                    f"color: #000;"
-                    f"border: 1px solid {hex_val};"
-                )
-
-                glow = QGraphicsDropShadowEffect(btn)
-                glow.setBlurRadius(18)
-                glow.setOffset(0, 0)
-                glow.setColor(QColor(hex_val))
-                btn.setGraphicsEffect(glow)
 
         btn.clicked.connect(
             lambda: self.toggled.emit(self.device, "toggle")

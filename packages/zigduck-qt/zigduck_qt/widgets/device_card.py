@@ -7,9 +7,9 @@ from PySide6.QtWidgets import (
 )
 
 from ..icons import icon_widget
+from .toggle_style import apply_toggle_appearance
 from ..utils import (
-    LIGHT_TYPES, ONOFF_TYPES, is_offline, is_truthy,
-    color_from_state,
+    ONOFF_TYPES, is_offline, is_truthy,
 )
 from .device_detail import _format_sensor
 
@@ -97,18 +97,10 @@ class DeviceCard(QFrame):
             self._body_lay.addWidget(badges)
 
     def _build_toggle(self) -> QWidget:
-        is_on = self._state.get("state") == "ON"
-        btn = QPushButton("On" if is_on else "Off")
-        btn.setObjectName("togglePillOn" if is_on else "togglePillOff")
+        btn = QPushButton()
+        apply_toggle_appearance(btn, self.device, self._state)
         btn.setCursor(Qt.PointingHandCursor)
         btn.setFixedHeight(26)
-
-        if is_on and self.device.get("type") in LIGHT_TYPES:
-            hex_val = color_from_state(self._state)
-            if hex_val:
-                btn.setStyleSheet(
-                    f"background-color: {hex_val}; color: #000;"
-                )
 
         btn.clicked.connect(
             lambda: self.toggled.emit(self.device, "toggle"))
