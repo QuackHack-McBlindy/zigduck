@@ -555,7 +555,16 @@ class Controller(QObject):
 
     async def add_alarm(self, time_str: str, name: str = ""):
         self.status_changed.emit(f"… adding alarm {time_str}")
-        args = ["alarm", "add", "--time", time_str]
+        try:
+            alarm_time = datetime.strptime(time_str, "%H:%M")
+        except ValueError:
+            self.status_changed.emit("✗ invalid alarm time — use HH:MM")
+            return
+        args = [
+            "alarm", "add",
+            "--hours", str(alarm_time.hour),
+            "--minutes", str(alarm_time.minute),
+        ]
         if name:
             args += ["--name", name]
         try:
@@ -567,7 +576,7 @@ class Controller(QObject):
 
     async def add_timer(self, minutes: int, name: str = ""):
         self.status_changed.emit(f"… adding timer {minutes}m")
-        args = ["timer", "add", "--minutes", str(minutes)]
+        args = ["timer", "set", "--minutes", str(minutes)]
         if name:
             args += ["--name", name]
         try:

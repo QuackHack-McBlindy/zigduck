@@ -1,4 +1,3 @@
-
 import asyncio
 
 from PySide6.QtCore import Qt, Signal
@@ -116,7 +115,7 @@ class DeviceRow(QFrame):
 
         if "contact" in st:
             opened = not is_truthy(st["contact"])
-            root.addWidget(QLabel("open" if opened else "close"))
+            root.addWidget(QLabel("open" if opened else "closed"))
 
         if "power" in st and self.device.get("type") not in ONOFF_TYPES:
             try:
@@ -145,4 +144,3 @@ class DeviceRow(QFrame):
         if e.button() == Qt.LeftButton:
             self.clicked.emit(self.device)
         super().mousePressEvent(e)
-

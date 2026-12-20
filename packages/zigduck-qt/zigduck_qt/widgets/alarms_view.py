@@ -3,7 +3,7 @@ import asyncio
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QInputDialog, QLabel, QPushButton,
-    QScrollArea, QVBoxLayout, QWidget,
+    QVBoxLayout, QWidget,
 )
 
 
@@ -16,21 +16,11 @@ class AlarmsView(QWidget):
         controller.timers_changed.connect(lambda _: self._refresh())
 
     def _build(self):
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(0)
-
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        scroll.setFrameShape(QFrame.NoFrame)
-
-        self._inner = QWidget()
-        self._inner_lay = QVBoxLayout(self._inner)
+        # MainWindow already provides the page-level scroll area. Keep this
+        # widget content-sized so that the outer scroll area owns scrolling.
+        self._inner_lay = QVBoxLayout(self)
         self._inner_lay.setContentsMargins(0, 0, 0, 0)
         self._inner_lay.setSpacing(6)
-        scroll.setWidget(self._inner)
-        lay.addWidget(scroll)
 
         self._refresh()
 

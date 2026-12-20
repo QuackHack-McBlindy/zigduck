@@ -3,7 +3,7 @@ from datetime import datetime
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
 from ..icons import icon_pixmap
@@ -24,7 +24,12 @@ class TvGuideView(QWidget):
         action_row = QHBoxLayout()
         action_row.setContentsMargins(0, 0, 0, 0)
         action_row.setSpacing(8)
-        action_row.addStretch(1)
+        self._search_input = QLineEdit()
+        self._search_input.setPlaceholderText("Search all EPG programs…")
+        self._search_input.setClearButtonEnabled(True)
+        self._search_input.setMinimumWidth(160)
+        self._search_input.textChanged.connect(self._render)
+        action_row.addWidget(self._search_input, 1)
 
         self._scrape_btn = QPushButton()
         self._scrape_btn.setObjectName("iconBtn")
@@ -120,9 +125,67 @@ class TvGuideView(QWidget):
             self._inner_lay.addWidget(hint)
             return
 
-        for ch in sorted(channels, key=_sort_key):
-            self._inner_lay.addWidget(self._channel_card(ch, now, icons))
+        query = self._search_input.text().strip().casefold()
+        if query:
+            matches = []
+            for ch in channels:
+                channel_name = str(ch.get("name") or ch.get("id") or "")
+                programs = ch.get("programs")
+                if not isinstance(programs, list):
+                    continue
+                for program in programs:
+                    if not isinstance(program, dict):
+                        continue
+                    searchable = " ".join(
+                        str(value) for value in program.values()
+                        if isinstance(value, (str, int, float))
+                    )
+                    if query in searchable.casefold():
+                        start = parse_epg_time(program.get("start"))
+                        stop = parse_epg_time(program.get("stop"))
+                        if start and stop:
+                            matches.append((ch, channel_name, {
+                                **program, "_start": start, "_stop": stop,
+                            }))
+
+            count = len(matches)
+            summary = QLabel(
+                f"{count} matching program{'s' if count != 1 else ''}"
+                if count else "No programs found."
+            )
+            summary.setObjectName("emptyHint")
+            self._inner_lay.addWidget(summary)
+
+            grouped = {}
+            for ch, channel_name, program in matches:
+                grouped.setdefault((str(ch.get("id")), channel_name), []).append(program)
+            for (channel_id, channel_name), programs in sorted(
+                grouped.items(), key=lambda item: _sort_key(
+                    next(ch for ch in channels if str(ch.get("id")) == item[0][0])
+                )
+            ):
+                self._inner_lay.addWidget(
+                    self._program_search_card(channel_name, programs)
+                )
+        else:
+            for ch in sorted(channels, key=_sort_key):
+                self._inner_lay.addWidget(self._channel_card(ch, now, icons))
         self._inner_lay.addStretch(1)
+
+    def _program_search_card(self, channel_name, programs):
+        card = QFrame()
+        card.setObjectName("cardRow")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(10, 8, 10, 8)
+        layout.setSpacing(4)
+
+        heading = QLabel(channel_name)
+        heading.setStyleSheet("font-weight: 600;")
+        layout.addWidget(heading)
+
+        for program in sorted(programs, key=lambda p: p["_start"]):
+            layout.addLayout(self._program_row(program, False))
+        return card
 
     def _channel_card(self, ch, now, icons):
         card = QFrame()
