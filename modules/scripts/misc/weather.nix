@@ -73,7 +73,6 @@ in {
       { name = "location"; description = "Location to check (City, Country)."; optional = true; }
       { name = "day"; description = "Search weather for a specified day"; optional = true; }
       { name = "condition"; description = "Check for a specific weather condition"; optional = true; }
-      { name = "json"; description = "Returns JSON if true"; type = "bool"; optional = true; }
     ];
     code = ''
       JQ="${pkgs.jq}/bin/jq"
@@ -120,30 +119,6 @@ in {
           2) echo "$label_overmorgon" ;;
           *) echo "$(get_day_name_offset "$1")" ;;
         esac
-      }
-
-      show_waybar_json() {
-        if [ ! -s "$weather_cache" ]; then
-          printf '{"text":"󰖐 --","tooltip":"Weather unavailable"}\n'
-          return
-        fi
-      
-        local code tempC feels desc humidity wind area emoji swedish
-        code=$($JQ -r '.current_condition[0].weatherCode // "0"' "$weather_cache")
-        tempC=$($JQ -r '.current_condition[0].temp_C // "--"' "$weather_cache")
-        feels=$($JQ -r '.current_condition[0].FeelsLikeC // "--"' "$weather_cache")
-        desc=$($JQ -r '.current_condition[0].weatherDesc[0].value // "unknown"' "$weather_cache")
-        humidity=$($JQ -r '.current_condition[0].humidity // "?"' "$weather_cache")
-        wind=$($JQ -r '.current_condition[0].windspeedKmph // "?"' "$weather_cache")
-        area=$($JQ -r '.nearest_area[0].areaName[0].value // "Unknown"' "$weather_cache")
-      
-        emoji="${EMOJI[$code]:-❓}"
-        swedish="${COND_LABELS[$code]:-$desc}"
-      
-        $JQ -nc \
-          --arg text "$emoji ${tempC}°" \
-          --arg tooltip "$area: $swedish, ${tempC}°C (feels like ${feels}°C), $humidity% humidity, ${wind} km/h wind" \
-          '{text: $text, tooltip: $tooltip}'
       }
 
       refresh_cache=true
