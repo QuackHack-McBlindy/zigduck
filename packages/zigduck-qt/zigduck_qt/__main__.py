@@ -12,7 +12,6 @@ from .app import ZigduckApp
 def main():
     app = QApplication(sys.argv)
     app.setApplicationName("Zigduck")
-    app.setDesktopFileName("zigduck-qt")
     app.setApplicationDisplayName("Zigduck")
     app.setOrganizationName("zigduck")
 

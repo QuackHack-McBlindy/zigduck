@@ -1,5 +1,5 @@
 use std::io::{BufRead, BufReader, Read};
-use std::net::{TcpListener, TcpStream};
+use std::net::{IpAddr, TcpListener, TcpStream};
 use std::process::Command;
 use std::fs;
 use std::env;
@@ -209,6 +209,8 @@ struct Alarm {
 struct AlarmAction {
     topic: String,
     payload: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    client_ip: Option<String>,
 }
 
 struct AlarmManager {
@@ -308,9 +310,10 @@ impl AlarmManager {
         name: String,
         topic: Option<String>,
         payload: Option<String>,
+        client_ip: Option<String>,
     ) -> Result<u64, String> {
         let action = match (topic, payload) {
-            (Some(t), Some(p)) => Some(AlarmAction { topic: t, payload: p }),
+            (Some(t), Some(p)) => Some(AlarmAction { topic: t, payload: p, client_ip }),
             _ => None,
         };
 
@@ -407,6 +410,92 @@ fn get_mqtt_credentials() -> Option<(String, String)> {
 }
 
 
+static MQTT_EVENT_COUNTER: AtomicU64 = AtomicU64::new(1);
+
+fn mqtt_payload_with_metadata(
+    payload: &str,
+    client_ip: Option<&str>,
+    source: &str,
+    trigger_name: &str,
+    trigger_id: u64,
+) -> String {
+    let mut value: serde_json::Value = match serde_json::from_str(payload) {
+        Ok(value) => value,
+        Err(_) => return payload.to_string(),
+    };
+    if let Some(object) = value.as_object_mut() {
+        let timestamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|duration| duration.as_millis() as u64)
+            .unwrap_or_default();
+        let event_seq = MQTT_EVENT_COUNTER.fetch_add(1, Ordering::SeqCst);
+        let event_id = format!("api-{}-{}-{}-{}", source, trigger_id, timestamp, event_seq);
+        if let Some(ip) = client_ip.filter(|ip| !ip.is_empty()) {
+            object.insert("client_id".to_string(), json!(ip));
+        }
+        object.insert("time".to_string(), json!(timestamp));
+        let actor_id = env::var("ZIGDUCK_ACTOR_ID").ok().filter(|value| !value.trim().is_empty());
+        let actor_name = env::var("ZIGDUCK_ACTOR_NAME").ok().filter(|value| !value.trim().is_empty());
+        let actor_type = if actor_id.is_some() || actor_name.is_some() { "user" } else { "requester" };
+        object.insert("metadata".to_string(), json!({
+            "time": timestamp,
+            "actor": {
+                "type": actor_type,
+                "id": actor_id,
+                "name": actor_name,
+                "ip": client_ip.filter(|ip| !ip.is_empty())
+            },
+            "emitter": "api",
+            "trigger": { "type": source, "name": trigger_name, "id": trigger_id },
+            "event_id": event_id,
+            "correlation_id": format!("zigduck-{}-{}", source, trigger_id)
+        }));
+    }
+    serde_json::to_string(&value).unwrap_or_else(|_| payload.to_string())
+}
+
+fn apply_cli_trigger_context(
+    command: &mut Command,
+    client_ip: Option<&str>,
+    trigger_type: &str,
+    trigger_name: &str,
+    correlation_id: &str,
+) {
+    command
+        .env("ZIGDUCK_CLIENT_IP", client_ip.unwrap_or(""))
+        .env("ZIGDUCK_TRIGGER_TYPE", trigger_type)
+        .env("ZIGDUCK_TRIGGER_NAME", trigger_name)
+        .env("ZIGDUCK_CORRELATION_ID", correlation_id);
+}
+
+fn publish_mqtt_message(
+    topic: &str,
+    payload: &str,
+    client_ip: Option<&str>,
+    source: &str,
+    trigger_name: &str,
+    trigger_id: u64,
+) {
+    let payload = mqtt_payload_with_metadata(payload, client_ip, source, trigger_name, trigger_id);
+    let mut cmd = Command::new("mosquitto_pub");
+    cmd.arg("-t").arg(topic).arg("-m").arg(payload);
+    if let Some((user, pass)) = get_mqtt_credentials() {
+        cmd.arg("-u").arg(user).arg("-P").arg(pass);
+    }
+    if let Ok(broker) = env::var("MQTT_BROKER") {
+        if broker != "localhost" && broker != "127.0.0.1" {
+            cmd.arg("-h").arg(broker);
+        }
+    }
+    match cmd.output() {
+        Ok(out) if !out.status.success() => dt_error(&format!(
+            "mosquitto_pub ({}) failed: {}", source, String::from_utf8_lossy(&out.stderr)
+        )),
+        Ok(_) => {},
+        Err(e) => dt_error(&format!("mosquitto_pub ({}) spawn error: {}", source, e)),
+    }
+}
+
 fn start_timer_thread(manager: Arc<TimerManager>) {
     std::thread::spawn(move || {
         loop {
@@ -430,31 +519,8 @@ fn start_timer_thread(manager: Arc<TimerManager>) {
 
                     for id in due_ids {
                         if let Some(timer) = timers.remove(&id) {
-                            if let TimerAction::MqttMessage { topic, payload } = &timer.action {
-                                let mut cmd_action = std::process::Command::new("mosquitto_pub");
-                                cmd_action
-                                    .arg("-t").arg(topic)
-                                    .arg("-m").arg(payload);
-
-                                if let Some((user, pass)) = get_mqtt_credentials() {
-                                    cmd_action.arg("-u").arg(user).arg("-P").arg(pass);
-                                }
-                                if let Ok(broker) = std::env::var("MQTT_BROKER") {
-                                    if broker != "localhost" && broker != "127.0.0.1" {
-                                        cmd_action.arg("-h").arg(broker);
-                                    }
-                                }
-
-                                match cmd_action.output() {
-                                    Ok(out) if !out.status.success() => {
-                                        dt_error(&format!(
-                                            "mosquitto_pub (action) failed: {}",
-                                            String::from_utf8_lossy(&out.stderr)
-                                        ));
-                                    }
-                                    Ok(_) => {}
-                                    Err(e) => dt_error(&format!("mosquitto_pub (action) spawn error: {}", e)),
-                                }
+                            if let TimerAction::MqttMessage { topic, payload, client_ip } = &timer.action {
+                                publish_mqtt_message(topic, payload, client_ip.as_deref(), "timer", &timer.name, timer.id);
                             }
                         }
                     }
@@ -491,6 +557,7 @@ enum TimerAction {
     MqttMessage {
         topic: String,
         payload: String,
+        client_ip: Option<String>,
     },
 }
 
@@ -1285,7 +1352,7 @@ fn handle_device_list() -> String {
     }
 }
 
-fn handle_device_rest_control(path: &str) -> String {
+fn handle_device_rest_control(path: &str, client_ip: Option<&str>) -> String {
     dt_info(&format!("Device control request: {}", path));
     let segments: Vec<&str> = path.split('/').collect();
 
@@ -1313,11 +1380,11 @@ fn handle_device_rest_control(path: &str) -> String {
         return r#"{"error":"No commands specified"}"#.to_string();
     }
 
-    handle_device_combined_control(&device_name, &commands)
+    handle_device_combined_control(&device_name, &commands, client_ip)
 }
 
 
-fn handle_device_combined_control(device_name: &str, commands: &[(&str, String)]) -> String {
+fn handle_device_combined_control(device_name: &str, commands: &[(&str, String)], client_ip: Option<&str>) -> String {
     dt_info(&format!("Device '{}' commands: {:?}", device_name, commands));
 
     let devices_json = fs::read_to_string(&CONFIG.devices_file).unwrap_or_else(|_| "{}".to_string());
@@ -1406,9 +1473,11 @@ fn handle_device_combined_control(device_name: &str, commands: &[(&str, String)]
         args.push("on".to_string());
     }
 
-    let output = Command::new("zigduck-cli")
-        .args(&args)
-        .output();
+    let mut command = Command::new("zigduck-cli");
+    command.args(&args);
+    let correlation_id = format!("api-device-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or_default());
+    apply_cli_trigger_context(&mut command, client_ip, "device", &device_name, &correlation_id);
+    let output = command.output();
 
     match output {
         Ok(output) if output.status.success() => {
@@ -1444,7 +1513,7 @@ fn handle_device_combined_control(device_name: &str, commands: &[(&str, String)]
 }
 
 
-fn handle_scene_activate(scene_name: &str) -> String {
+fn handle_scene_activate(scene_name: &str, client_ip: Option<&str>) -> String {
     if scene_name.is_empty() {
         return r#"{"error":"Missing scene name"}"#.to_string();
     }
@@ -1472,11 +1541,12 @@ fn handle_scene_activate(scene_name: &str) -> String {
             .find(|k| k.to_lowercase() == normalized)
             .cloned()
             .unwrap_or_else(|| scene_name.to_string());
-        match Command::new("zigduck-cli")
-            .arg("--scene")
-            .arg(&actual_name)
-            .output()
-        {
+        let mut command = Command::new("zigduck-cli");
+        command.arg("--scene").arg(&actual_name);
+        let correlation_id = format!("api-scene-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or_default());
+        apply_cli_trigger_context(&mut command, client_ip, "scene", &actual_name, &correlation_id);
+        let output = command.output();
+        match output {
             Ok(output) if output.status.success() => {
                 format!(r#"{{"status":"ok","scene":"{}"}}"#, actual_name)
             }
@@ -1686,7 +1756,7 @@ fn handle_alarm_list() -> String {
     serde_json::to_string(&alarms).unwrap_or_else(|_| "[]".to_string())
 }
 
-fn handle_alarm_add(query: &str) -> String {
+fn handle_alarm_add(query: &str, client_ip: Option<String>) -> String {
     let hours: u8 = get_query_arg(query, "hours").parse().unwrap_or(0);
     let minutes: u8 = get_query_arg(query, "minutes").parse().unwrap_or(0);
     let name = urldecode(&get_query_arg(query, "name"));
@@ -1713,7 +1783,7 @@ fn handle_alarm_add(query: &str) -> String {
         return json!({"error":"Invalid time"}).to_string();
     }
 
-    match ALARM_MANAGER.add(hours, minutes, days, name, topic_opt, payload_opt) {
+    match ALARM_MANAGER.add(hours, minutes, days, name, topic_opt, payload_opt, client_ip) {
         Ok(id) => json!({"status":"ok","id":id}).to_string(),
         Err(e) => json!({"error":e}).to_string(),
     }
@@ -1805,29 +1875,14 @@ fn start_alarm_thread(manager: Arc<AlarmManager>) {
                     }
 
                     if let Some(ref action) = alarm.action {
-                        let mut cmd = std::process::Command::new("mosquitto_pub");
-                        cmd.arg("-t").arg(&action.topic)
-                           .arg("-m").arg(&action.payload);
-
-                        if let Some((user, pass)) = get_mqtt_credentials() {
-                            cmd.arg("-u").arg(user).arg("-P").arg(pass);
-                        }
-                        if let Ok(broker) = std::env::var("MQTT_BROKER") {
-                            if broker != "localhost" && broker != "127.0.0.1" {
-                                cmd.arg("-h").arg(broker);
-                            }
-                        }
-
-                        match cmd.output() {
-                            Ok(out) if !out.status.success() => {
-                                dt_error(&format!(
-                                    "mosquitto_pub (alarm) failed: {}",
-                                    String::from_utf8_lossy(&out.stderr)
-                                ));
-                            }
-                            Ok(_) => {}
-                            Err(e) => dt_error(&format!("mosquitto_pub (alarm) spawn error: {}", e)),
-                        }
+                        publish_mqtt_message(
+                            &action.topic,
+                            &action.payload,
+                            action.client_ip.as_deref(),
+                            "alarm",
+                            &alarm.name,
+                            alarm.id,
+                        );
                     }
 
                     alarm.last_fired = Some(today_str.clone());
@@ -1843,13 +1898,17 @@ fn start_alarm_thread(manager: Arc<AlarmManager>) {
 }
 
 
-fn handle_do_command(cmd: &str) -> String {
+fn handle_do_command(cmd: &str, client_ip: Option<&str>) -> String {
     let cmd = cmd.trim();
     if cmd.is_empty() {
         return "No matching command found: empty input".to_string();
     }
 
-    match Command::new("yo").arg("do").arg(cmd).output() {
+    let mut command = Command::new("yo");
+    let output = command.arg("do").arg(cmd)
+        .env("ZIGDUCK_CLIENT_IP", client_ip.unwrap_or(""))
+        .output();
+    match output {
         Ok(output) => {
             let stdout = String::from_utf8_lossy(&output.stdout).to_string();
             let stderr = String::from_utf8_lossy(&output.stderr).to_string();
@@ -1878,11 +1937,35 @@ fn handle_do_command(cmd: &str) -> String {
     }
 }
 
+fn trusted_proxy(peer_ip: IpAddr) -> bool {
+    std::env::var("ZIGDUCK_TRUSTED_PROXIES")
+        .unwrap_or_default()
+        .split(',')
+        .filter_map(|entry| entry.trim().parse::<IpAddr>().ok())
+        .any(|trusted| trusted == peer_ip)
+}
+
+fn resolve_requester_ip(peer_ip: Option<IpAddr>, headers: &HashMap<String, String>) -> Option<String> {
+    let peer_ip = peer_ip?;
+    let is_trusted = peer_ip.is_loopback() || trusted_proxy(peer_ip);
+    if !is_trusted {
+        return Some(peer_ip.to_string());
+    }
+
+    for header in ["x-zigduck-client-ip", "x-forwarded-for", "x-real-ip"] {
+        if let Some(value) = headers.get(header) {
+            let candidate = value.split(',').next().unwrap_or("").trim();
+            if let Ok(ip) = candidate.parse::<IpAddr>() {
+                return Some(ip.to_string());
+            }
+        }
+    }
+    Some(peer_ip.to_string())
+}
+
 fn handle_request(mut stream: TcpStream) {
-    let peer_addr = match stream.peer_addr() {
-        Ok(addr) => addr.to_string(),
-        Err(_) => "unknown".to_string(),
-    };
+    let peer_ip = stream.peer_addr().ok().map(|addr| addr.ip());
+    let peer_addr = peer_ip.map(|ip| ip.to_string()).unwrap_or_else(|| "unknown".to_string());
 
     let mut reader = BufReader::new(&stream);
     let mut request_line = String::new();
@@ -1930,6 +2013,8 @@ fn handle_request(mut stream: TcpStream) {
         }
     }
 
+
+    let client_ip = resolve_requester_ip(peer_ip, &headers);
 
     let mut body = Vec::new();
     if content_length > 0 {
@@ -2016,7 +2101,7 @@ fn handle_request(mut stream: TcpStream) {
                     "remaining_seconds": remaining.as_secs(),
                     "paused": t.paused_remaining.is_some(),
                     "action": match &t.action {
-                        TimerAction::MqttMessage { topic, payload } => json!({
+                        TimerAction::MqttMessage { topic, payload, .. } => json!({
                             "type": "mqtt",
                             "topic": topic,
                             "payload": payload,
@@ -2040,8 +2125,9 @@ fn handle_request(mut stream: TcpStream) {
                 send_response(&mut stream, "400 Bad Request", r#"{"error":"Missing or invalid parameters (need topic, payload, and a positive duration)"}"#, None);
                 return;
             }
-            let action = TimerAction::MqttMessage { topic, payload };
-            let id = TIMER_MANAGER.add(hours, minutes, seconds, action, name);
+            let timer_name = if name.is_empty() { "timer".to_string() } else { name };
+            let action = TimerAction::MqttMessage { topic, payload, client_ip: client_ip.clone() };
+            let id = TIMER_MANAGER.add(hours, minutes, seconds, action, timer_name);
             send_response(&mut stream, "200 OK", &format!(r#"{{"status":"ok","timer_id":{}}}"#, id), None);
         }
 
@@ -2087,7 +2173,7 @@ fn handle_request(mut stream: TcpStream) {
             send_response(&mut stream, "200 OK", &response, None);
         }
         ("POST", "/alarms/add") | ("POST", "/api/alarms/add") => {
-            let response = handle_alarm_add(query);
+            let response = handle_alarm_add(query, client_ip.clone());
             send_response(&mut stream, "200 OK", &response, None);
         }
         ("POST", "/alarms/remove") | ("POST", "/api/alarms/remove") => {
@@ -2102,7 +2188,7 @@ fn handle_request(mut stream: TcpStream) {
         ("GET",  "/do")     | ("GET",  "/api/do")
         | ("POST", "/do")   | ("POST", "/api/do") => {
             let cmd = get_query_arg(query, "cmd");
-            let body = handle_do_command(&cmd);
+            let body = handle_do_command(&cmd, client_ip.as_deref());
             send_response(
                 &mut stream,
                 "200 OK",
@@ -2311,7 +2397,7 @@ fn handle_request(mut stream: TcpStream) {
                 return;
             } else {
                 dt_info(&format!("Device control: {}", rest));
-                let response = handle_device_rest_control(rest);
+                let response = handle_device_rest_control(rest, client_ip.as_deref());
                 send_response(&mut stream, "200 OK", &response, None);
                 return;
             }
@@ -2327,7 +2413,7 @@ fn handle_request(mut stream: TcpStream) {
             let decoded_scene_name = urldecode(scene_name);
             dt_info(&format!("Scene activation: {}", decoded_scene_name));
 
-            let response = handle_scene_activate(&decoded_scene_name);
+            let response = handle_scene_activate(&decoded_scene_name, client_ip.as_deref());
             if response.contains("error") {
                 dt_warning(&format!("Scene not found: {}", decoded_scene_name));
                 send_response(&mut stream, "404 Not Found", &response, None);
@@ -2454,5 +2540,205 @@ fn main() {
             }
             Err(e) => { dt_warning(&format!("Connection failed: {}", e)); }
         }
+    }
+}
+
+
+#[cfg(test)]
+mod mqtt_metadata_tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn api_cli_handoff_preserves_trigger_context() {
+        let mut command = Command::new("sh");
+        command
+            .arg("-c")
+            .arg("printf '%s\\n' \"$ZIGDUCK_CLIENT_IP\" \"$ZIGDUCK_TRIGGER_TYPE\" \"$ZIGDUCK_TRIGGER_NAME\" \"$ZIGDUCK_CORRELATION_ID\" \"$ZIGDUCK_ACTOR_ID\" \"$ZIGDUCK_ACTOR_NAME\"")
+            .env("ZIGDUCK_ACTOR_ID", "configured-operator")
+            .env("ZIGDUCK_ACTOR_NAME", "Configured operator");
+        apply_cli_trigger_context(
+            &mut command,
+            Some("203.0.113.17"),
+            "scene",
+            "Evening lights",
+            "api-scene-test-run",
+        );
+        let output = command.output().expect("handoff probe should execute");
+        assert!(output.status.success());
+        let values: Vec<_> = String::from_utf8(output.stdout)
+            .unwrap()
+            .lines()
+            .map(str::to_string)
+            .collect();
+        assert_eq!(
+            values,
+            vec![
+                "203.0.113.17".to_string(),
+                "scene".to_string(),
+                "Evening lights".to_string(),
+                "api-scene-test-run".to_string(),
+                "configured-operator".to_string(),
+                "Configured operator".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn publishes_real_api_message_through_local_mosquitto() {
+        if std::env::var("ZIGDUCK_MQTT_INTEGRATION").ok().as_deref() != Some("1") {
+            return;
+        }
+
+        use std::process::Stdio;
+        use std::thread;
+        use std::time::Duration;
+
+        let topic = format!("zigduck/integration/api/{}", std::process::id());
+        let mut subscriber = Command::new("mosquitto_sub")
+            .args(["-h", "localhost", "-v", "-t", &topic, "-C", "2", "-W", "10"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("mosquitto_sub must be installed for MQTT integration tests");
+
+        thread::sleep(Duration::from_millis(300));
+        for state in ["ON", "OFF"] {
+            let payload = format!(r#"{{"state":"{}","integration":"api"}}"#, state);
+            publish_mqtt_message(
+                &topic,
+                &payload,
+                Some("198.51.100.23"),
+                "integration",
+                "api-wire-test",
+                9001,
+            );
+        }
+
+        let output = subscriber.wait_with_output().expect("subscriber process should finish");
+        assert!(
+            output.status.success(),
+            "subscriber failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let messages: Vec<(String, Value)> = stdout
+            .lines()
+            .map(|line| {
+                let (received_topic, payload) = line
+                    .split_once(' ')
+                    .expect("verbose MQTT subscriber output must include topic and payload");
+                (
+                    received_topic.to_string(),
+                    serde_json::from_str(payload).expect("API should publish valid enriched JSON"),
+                )
+            })
+            .collect();
+        assert_eq!(messages.len(), 2);
+        for ((received_topic, message), expected_state) in messages.iter().zip(["ON", "OFF"]) {
+            assert_eq!(received_topic, &topic, "published to unexpected MQTT topic");
+            assert_eq!(message["state"], expected_state);
+            assert_eq!(message["integration"], "api");
+            assert_eq!(message["client_id"], "198.51.100.23");
+            assert_eq!(message["metadata"]["emitter"], "api");
+            assert_eq!(message["metadata"]["actor"]["ip"], "198.51.100.23");
+            assert_eq!(message["metadata"]["actor"]["type"], "requester");
+            assert!(message["metadata"]["actor"]["id"].is_null());
+            assert!(message["metadata"]["actor"]["name"].is_null());
+            assert_eq!(message["metadata"]["trigger"]["type"], "integration");
+            assert_eq!(message["metadata"]["trigger"]["name"], "api-wire-test");
+            assert_eq!(message["metadata"]["trigger"]["id"], 9001);
+            assert_eq!(message["metadata"]["correlation_id"], "zigduck-integration-9001");
+            assert!(message["metadata"]["event_id"].as_str().unwrap().starts_with("api-integration-9001-"));
+            assert_eq!(message["metadata"]["time"], message["time"]);
+        }
+        let event_ids: std::collections::HashSet<_> = messages
+            .iter()
+            .map(|(_, message)| message["metadata"]["event_id"].as_str().unwrap())
+            .collect();
+        assert_eq!(event_ids.len(), 2, "each wire message must have a unique event ID");
+    }
+
+    #[test]
+    fn adds_metadata_for_each_api_trigger_family() {
+        let cases = [
+            ("timer", "Morning lights", 42),
+            ("alarm", "Wake up", 43),
+            ("scene", "Movie night", 44),
+            ("device", "Desk lamp", 45),
+            ("cli_command", "AllLights", 46),
+            ("manual", "manual publish", 47),
+        ];
+        for (trigger_type, name, id) in cases {
+            let output = mqtt_payload_with_metadata(
+                r#"{"state":"ON","nested":{"level":2}}"#,
+                Some("192.0.2.10"),
+                trigger_type,
+                name,
+                id,
+            );
+            let value: Value = serde_json::from_str(&output).unwrap();
+            assert_eq!(value["state"], "ON", "payload field lost for {trigger_type}");
+            assert_eq!(value["nested"]["level"], 2);
+            assert_eq!(value["client_id"], "192.0.2.10");
+            assert!(value["time"].as_u64().is_some());
+            assert_eq!(value["metadata"]["time"], value["time"]);
+            assert_eq!(value["metadata"]["actor"]["type"], "requester");
+            assert_eq!(value["metadata"]["actor"]["ip"], "192.0.2.10");
+            assert_eq!(value["metadata"]["trigger"]["type"], trigger_type);
+            assert_eq!(value["metadata"]["trigger"]["name"], name);
+            assert_eq!(value["metadata"]["trigger"]["id"], id);
+            assert_eq!(value["metadata"]["emitter"], "api");
+            assert!(value["metadata"]["event_id"].as_str().unwrap().starts_with(
+                &format!("api-{trigger_type}-{id}-")
+            ));
+            assert_eq!(
+                value["metadata"]["correlation_id"],
+                format!("zigduck-{trigger_type}-{id}")
+            );
+        }
+    }
+
+    #[test]
+    fn preserves_non_object_payloads_and_invalid_json() {
+        for payload in [r#""hello""#, "42", "true", "false", "null", "[1,2]", " { } "] {
+            if payload == " { } " {
+                let value: Value = serde_json::from_str(&mqtt_payload_with_metadata(payload, None, "manual", "test", 1)).unwrap();
+                assert!(value["metadata"]["event_id"].is_string());
+            } else {
+                assert_eq!(mqtt_payload_with_metadata(payload, None, "manual", "test", 1), payload);
+            }
+        }
+        let raw = "not-json";
+        assert_eq!(mqtt_payload_with_metadata(raw, None, "manual", "test", 1), raw);
+    }
+
+    #[test]
+    fn preserves_existing_client_id_without_request_ip() {
+        let value: Value = serde_json::from_str(&mqtt_payload_with_metadata(
+            r#"{"client_id":"legacy-client","custom":true}"#,
+            None,
+            "manual",
+            "test",
+            7,
+        )).unwrap();
+        assert_eq!(value["client_id"], "legacy-client");
+        assert_eq!(value["custom"], true);
+        assert!(value["metadata"]["actor"]["ip"].is_null());
+    }
+
+    #[test]
+    fn event_ids_are_unique_while_correlation_is_stable() {
+        let ids: Vec<String> = (0..128)
+            .map(|_| {
+                let value: Value = serde_json::from_str(
+                    &mqtt_payload_with_metadata("{}", None, "alarm", "Wake", 9)
+                ).unwrap();
+                assert_eq!(value["metadata"]["correlation_id"], "zigduck-alarm-9");
+                value["metadata"]["event_id"].as_str().unwrap().to_string()
+            })
+            .collect();
+        let unique: std::collections::HashSet<_> = ids.iter().collect();
+        assert_eq!(unique.len(), ids.len());
     }
 }

@@ -1,19 +1,23 @@
 import asyncio
 from datetime import datetime
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
 from ..icons import icon_pixmap
 from ..utils import fmt_hhmm, parse_epg_time
+from .program_detail_dialog import ProgramDetailDialog
 
 
 class TvGuideView(QWidget):
+    program_selected = Signal(dict)
+
     def __init__(self, controller, parent=None):
         super().__init__(parent)
         self.controller = controller
+        self.program_selected.connect(self._show_program_details)
         self._build()
 
     def _build(self):
@@ -184,7 +188,7 @@ class TvGuideView(QWidget):
         layout.addWidget(heading)
 
         for program in sorted(programs, key=lambda p: p["_start"]):
-            layout.addLayout(self._program_row(program, False))
+            layout.addLayout(self._program_row(program, False, channel_name))
         return card
 
     def _channel_card(self, ch, now, icons):
@@ -236,12 +240,18 @@ class TvGuideView(QWidget):
             return card
 
         if current:
-            v.addLayout(self._program_row(current, True))
+            channel_name = str(ch.get("name") or ch.get("id") or "Unknown channel")
+            v.addLayout(self._program_row(current, True, channel_name))
         for p in upcoming:
-            v.addLayout(self._program_row(p, False))
+            channel_name = str(ch.get("name") or ch.get("id") or "Unknown channel")
+            v.addLayout(self._program_row(p, False, channel_name))
         return card
 
-    def _program_row(self, prog, current):
+    def _show_program_details(self, program):
+        dialog = ProgramDetailDialog(program, self)
+        dialog.exec()
+
+    def _program_row(self, prog, current, channel_name="Unknown channel"):
         row = QHBoxLayout()
         row.setSpacing(8)
         time_lbl = QLabel(f"{fmt_hhmm(prog['_start'])}–{fmt_hhmm(prog['_stop'])}")
@@ -254,8 +264,22 @@ class TvGuideView(QWidget):
             dot.setStyleSheet("color: #2ecc71;")
             row.addWidget(dot)
 
-        title = QLabel(str(prog.get("title", "")))
+        title = QPushButton(str(prog.get("title") or "Untitled program"))
+        title.setFlat(True)
+        title.setCursor(Qt.PointingHandCursor)
+        title.setToolTip("Show program details")
+        weight = " font-weight: 600;" if current else ""
         title.setStyleSheet(
-            "font-weight: 600;" if current else "opacity: 0.85;")
+            "QPushButton { border: none; background: transparent; "
+            f"padding: 0; text-align: left;{weight} }}"
+            " QPushButton:hover { text-decoration: underline; }"
+        )
+        details = {
+            **prog,
+            "channel_name": channel_name,
+        }
+        title.clicked.connect(
+            lambda checked=False, selected=details: self.program_selected.emit(selected)
+        )
         row.addWidget(title, 1)
         return row

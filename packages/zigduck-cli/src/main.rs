@@ -1,8 +1,10 @@
 use std::{
     fs,
     path::{Path, PathBuf},
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+    net::{ToSocketAddrs, UdpSocket},
     collections::HashMap,
+    sync::atomic::{AtomicU64, Ordering},
 };
 use clap::{
     Parser,
@@ -561,6 +563,8 @@ impl SyncBoxClient {
 
 
 
+static CLI_MQTT_EVENT_COUNTER: AtomicU64 = AtomicU64::new(1);
+
 struct ZigduckController {
     mqtt_client: Client,
     hue_client: Option<HueClient>,
@@ -569,6 +573,51 @@ struct ZigduckController {
     scenes: HashMap<String, SceneConfig>,
     verbose: bool,
     base_topic: String,
+    client_ip: Option<String>,
+    trigger_type: String,
+    trigger_name: String,
+    correlation_id: String,
+}
+
+fn resolve_client_ip(broker: &str) -> Option<String> {
+    let address = (broker, 1883).to_socket_addrs().ok()?.next()?;
+    let bind_address = if address.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" };
+    let socket = UdpSocket::bind(bind_address).ok()?;
+    socket.connect(address).ok()?;
+    Some(socket.local_addr().ok()?.ip().to_string())
+}
+
+fn mqtt_payload_with_metadata(
+    mut payload: serde_json::Value,
+    client_ip: Option<&str>,
+    trigger_type: &str,
+    trigger_name: &str,
+    correlation_id: &str,
+) -> Result<serde_json::Value> {
+    if let Some(object) = payload.as_object_mut() {
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .context("System clock is before UNIX epoch")?
+            .as_millis() as u64;
+        let event_seq = CLI_MQTT_EVENT_COUNTER.fetch_add(1, Ordering::SeqCst);
+        let event_id = format!("cli-{}-{}-{}", std::process::id(), timestamp, event_seq);
+        if let Some(ip) = client_ip.filter(|ip| !ip.is_empty()) {
+            object.insert("client_id".to_string(), serde_json::Value::String(ip.to_string()));
+        }
+        object.insert("time".to_string(), serde_json::Value::Number(timestamp.into()));
+        let actor_id = std::env::var("ZIGDUCK_ACTOR_ID").ok().filter(|value| !value.trim().is_empty());
+        let actor_name = std::env::var("ZIGDUCK_ACTOR_NAME").ok().filter(|value| !value.trim().is_empty());
+        let actor_type = if actor_id.is_some() || actor_name.is_some() { "user" } else { "cli" };
+        object.insert("metadata".to_string(), serde_json::json!({
+            "time": timestamp,
+            "actor": { "type": actor_type, "id": actor_id, "name": actor_name, "ip": client_ip },
+            "emitter": "cli",
+            "trigger": { "type": trigger_type, "name": trigger_name },
+            "event_id": event_id,
+            "correlation_id": correlation_id
+        }));
+    }
+    Ok(payload)
 }
 
 impl ZigduckController {
@@ -585,6 +634,16 @@ impl ZigduckController {
         verbose: bool,
         base_topic: String,
     ) -> Result<Self> {
+        let client_ip = match std::env::var("ZIGDUCK_CLIENT_IP") {
+            Ok(ip) if ip.is_empty() => None,
+            Ok(ip) => Some(ip),
+            Err(_) => resolve_client_ip(&broker),
+        };
+        let trigger_type = std::env::var("ZIGDUCK_TRIGGER_TYPE").unwrap_or_else(|_| "manual".to_string());
+        let trigger_name = std::env::var("ZIGDUCK_TRIGGER_NAME").unwrap_or_else(|_| "zigduck-cli".to_string());
+        let correlation_id = std::env::var("ZIGDUCK_CORRELATION_ID").unwrap_or_else(|_| {
+            format!("cli-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or_default())
+        });
         let mut mqttoptions = MqttOptions::new("zigduck-cli", &broker, 1883);
         mqttoptions.set_credentials(&user, &password);
         mqttoptions.set_keep_alive(Duration::from_secs(5));
@@ -637,6 +696,10 @@ impl ZigduckController {
             scenes,
             verbose,
             base_topic,
+            client_ip,
+            trigger_type,
+            trigger_name,
+            correlation_id,
         })
     }
 
@@ -972,6 +1035,13 @@ impl ZigduckController {
     }
 
     fn publish_mqtt(&mut self, topic: &str, payload: serde_json::Value) -> Result<()> {
+        let payload = mqtt_payload_with_metadata(
+            payload,
+            self.client_ip.as_deref(),
+            &self.trigger_type,
+            &self.trigger_name,
+            &self.correlation_id,
+        )?;
         let payload_str = serde_json::to_string(&payload)?;
 
         if self.verbose {
@@ -1318,6 +1388,12 @@ impl ZigduckController {
                 .unwrap_or_else(|| scene_name.to_string())
         };
 
+        self.trigger_type = "scene".to_string();
+        self.trigger_name = scene_to_activate.clone();
+        if std::env::var_os("ZIGDUCK_CORRELATION_ID").is_none() {
+            self.correlation_id = format!("cli-scene-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or_default());
+        }
+
         println!("{} Activating scene: {}", "🎨".purple(), scene_to_activate.bold());
 
         let scene = self.scenes
@@ -1627,9 +1703,15 @@ fn api_call(
         ApiMethod::Get  => client.get(&url),
         ApiMethod::Post => client.post(&url),
     };
-    let resp = req
+    let mut req = req
         .query(params)
-        .header("Authorization", format!("Bearer {}", password))
+        .header("Authorization", format!("Bearer {}", password));
+    if let Ok(client_ip) = std::env::var("ZIGDUCK_CLIENT_IP") {
+        if !client_ip.is_empty() {
+            req = req.header("X-Zigduck-Client-IP", client_ip);
+        }
+    }
+    let resp = req
         .send()
         .context("Failed to reach API")?;
     if !resp.status().is_success() {
@@ -2148,6 +2230,15 @@ fn main() -> Result<()> {
     } else { DEFAULT_API_URL.to_string() };
 
 
+    // Resolve the CLI host address once so local API calls can retain the
+    // originating CLI host instead of recording the loopback connection.
+    // An IP explicitly forwarded by the API (ZIGDUCK_CLIENT_IP) takes priority.
+    if std::env::var_os("ZIGDUCK_CLIENT_IP").is_none() {
+        if let Some(ip) = resolve_client_ip(&cli.broker) {
+            std::env::set_var("ZIGDUCK_CLIENT_IP", ip);
+        }
+    }
+
     let api_password = if let Some(pw) = cli.api_password.clone() {
         pw
     } else if let Some(pf) = &cli.api_password_file {
@@ -2303,6 +2394,31 @@ fn main() -> Result<()> {
         base_topic.clone(),
     )?;
 
+    // Describe subcommands and direct controls so the trigger is useful even
+    // when the command is not a scene.
+    if let Some(command) = cli.command.as_ref() {
+        controller.trigger_type = "cli_command".to_string();
+        controller.trigger_name = format!("{:?}", command);
+    }
+
+    // Describe the command that initiated this CLI publishing session. A scene
+    // replaces this context with its resolved scene name and shared flow ID.
+    if let Some(device) = cli.device.as_deref() {
+        controller.trigger_type = "device".to_string();
+        controller.trigger_name = device.to_string();
+    } else if let Some(room) = cli.room.as_deref() {
+        controller.trigger_type = "room".to_string();
+        controller.trigger_name = room.to_string();
+    } else if cli.publish {
+        controller.trigger_type = "manual_publish".to_string();
+        controller.trigger_name = cli.topic.clone().unwrap_or_else(|| "mqtt".to_string());
+    } else if all_lights_enabled(&cli.all_lights) {
+        controller.trigger_type = "all_lights".to_string();
+        controller.trigger_name = "all_lights".to_string();
+    } else if let Some(direction) = cli.blinds.as_deref() {
+        controller.trigger_type = "blinds".to_string();
+        controller.trigger_name = direction.to_string();
+    }
 
     if let Some(val) = cli.get_temp.clone() {
         let enabled = match val.to_lowercase().as_str() {
@@ -2484,5 +2600,92 @@ fn main() -> Result<()> {
     } else {
         eprintln!("{} No action specified. Use --help for usage.", "🦆".cyan());
         Ok(())
+    }
+}
+
+
+#[cfg(test)]
+mod mqtt_metadata_tests {
+    use super::*;
+
+    #[test]
+    fn adds_metadata_for_cli_trigger_families() {
+        let cases = [
+            ("manual", "zigduck-cli"),
+            ("scene", "Evening"),
+            ("device", "Desk lamp"),
+            ("room", "Living room"),
+            ("cli_command", "AllLights"),
+            ("publish", "zigbee2mqtt/test"),
+        ];
+        for (trigger_type, name) in cases {
+            let value = mqtt_payload_with_metadata(
+                serde_json::json!({"state":"ON","nested":{"level":2}}),
+                Some("192.0.2.20"),
+                trigger_type,
+                name,
+                "run-shared",
+            ).unwrap();
+            assert_eq!(value["state"], "ON");
+            assert_eq!(value["nested"]["level"], 2);
+            assert_eq!(value["client_id"], "192.0.2.20");
+            assert!(value["time"].as_u64().is_some());
+            assert_eq!(value["metadata"]["time"], value["time"]);
+            assert_eq!(value["metadata"]["actor"]["type"], "cli");
+            assert_eq!(value["metadata"]["emitter"], "cli");
+            assert_eq!(value["metadata"]["actor"]["ip"], "192.0.2.20");
+            assert_eq!(value["metadata"]["trigger"]["type"], trigger_type);
+            assert_eq!(value["metadata"]["trigger"]["name"], name);
+            assert_eq!(value["metadata"]["correlation_id"], "run-shared");
+            assert!(value["metadata"]["event_id"].as_str().unwrap().starts_with("cli-"));
+        }
+    }
+
+    #[test]
+    fn preserves_scalar_array_null_payloads() {
+        for payload in [
+            serde_json::json!("hello"),
+            serde_json::json!(42),
+            serde_json::json!(true),
+            serde_json::json!(false),
+            serde_json::json!([1, 2]),
+            serde_json::Value::Null,
+        ] {
+            let output = mqtt_payload_with_metadata(
+                payload.clone(), None, "manual", "test", "run-1"
+            ).unwrap();
+            assert_eq!(output, payload);
+        }
+    }
+
+    #[test]
+    fn preserves_existing_client_id_when_ip_is_unavailable() {
+        let value = mqtt_payload_with_metadata(
+            serde_json::json!({"client_id":"legacy-client","custom":true}),
+            None,
+            "manual",
+            "test",
+            "run-2",
+        ).unwrap();
+        assert_eq!(value["client_id"], "legacy-client");
+        assert_eq!(value["custom"], true);
+        assert!(value["metadata"]["actor"]["ip"].is_null());
+        assert_eq!(value["metadata"]["actor"]["type"], "cli");
+        assert!(value["metadata"]["actor"]["id"].is_null());
+        assert!(value["metadata"]["actor"]["name"].is_null());
+    }
+
+    #[test]
+    fn event_ids_are_unique_and_correlation_is_stable() {
+        let values: Vec<_> = (0..128)
+            .map(|_| mqtt_payload_with_metadata(
+                serde_json::json!({}), None, "scene", "Evening", "run-3"
+            ).unwrap())
+            .collect();
+        let ids: std::collections::HashSet<_> = values.iter()
+            .map(|value| value["metadata"]["event_id"].as_str().unwrap())
+            .collect();
+        assert_eq!(ids.len(), values.len());
+        assert!(values.iter().all(|value| value["metadata"]["correlation_id"] == "run-3"));
     }
 }

@@ -1,45 +1,30 @@
-# **zigduck**
+<h1 align="center">
+  <<img src="https://raw.githubusercontent.com/QuackHack-McBlindy/zigduck/refs/heads/main/images/logo.png" alt="Logo" width="440">
+  <div>
+  <img src="https://github.com/QuackHack-McBlindy/zigduck/actions/workflows/ci.yml/badge.svg" alt="Build">
+  <img src="https://github.com/QuackHack-McBlindy/zigduck/actions/workflows/wiki.yml/badge.svg" alt="Docs">
+  <img src="https://img.shields.io/badge/license-MIT-black?style=flat-square&logo=opensourceinitiative&logoColor=white" alt="License">
+  <br>
+  <img src="https://img.shields.io/badge/Mosquitto-2.1.2-yellow?style=flat-square&logo=eclipsemosquitto&logoColor=white" alt="Mosquitto">
+  <img src="https://img.shields.io/badge/Zigbee2MQTT-2.14.3-yellow?style=flat-square&logo=zigbee2mqtt&logoColor=white" alt="Zigbee2MQTT">
+  <img src="https://img.shields.io/badge/ADB-1.0.41-green?style=flat-square&logo=android&logoColor=white" alt="ADB">
+  <img src="https://img.shields.io/badge/💬%20yo-0.2.17-black?style=flat" alt="yo">
+  </div>
+  <a href="https://github.com/sponsors/QuackHack-McBlindy"><img src=".github/sponsor.svg" alt="GitHub Sponsors"></a>
+    
+  <a href="https://buymeacoffee.com/quackhackmcblindy"><img src=".github/sponsor_coffee.svg" alt="Buy Me a Coffee"></a>
 
+  <a href="https://quackhack-mcblindy.github.io/zigduck"><img src=".github/read-the-docs.svg" alt="Read the documentation"></a>  
 
-<div align="center">
-  <a href="https://quackhack-mcblindy.github.io/zigduck">
-    <img src="https://raw.githubusercontent.com/QuackHack-McBlindy/zigduck/refs/heads/main/images/logo.png" alt="Logo" width="440">
-  </a>
 
   <br>
 
-  <a href="https://quackhack-mcblindy.github.io/zigduck">
-    <img src="https://raw.githubusercontent.com/QuackHack-McBlindy/zigduck/refs/heads/main/images/automations.png" alt="automations" width="800">
-  </a>
+  <h1 align="center">A Flake For Your House</h1>
+
+</h1>
 
 
-<!-- VERSIONS_START -->
 
-  ![License](https://img.shields.io/badge/license-MIT-black?style=flat-square&logo=opensourceinitiative&logoColor=white)
-  ![zigduck](https://img.shields.io/badge/🦆%20zigduck-0.2.17-black?style=flat)
-
-  ![Build](https://github.com/QuackHack-McBlindy/zigduck/actions/workflows/ci.yml/badge.svg)
-  ![Docs](https://github.com/QuackHack-McBlindy/zigduck/actions/workflows/wiki.yml/badge.svg)
-
-  ![Mosquitto](https://img.shields.io/badge/Mosquitto-2.1.2-yellow?style=flat-square&logo=eclipsemosquitto&logoColor=white)
-  ![Zigbee2MQTT](https://img.shields.io/badge/Zigbee2MQTT-2.14.3-yellow?style=flat-square&logo=zigbee2mqtt&logoColor=white)
-  ![ADB](https://img.shields.io/badge/ADB-1.0.41-green?style=flat-square&logo=android&logoColor=white)
-  ![yo](https://img.shields.io/badge/💬%20yo-0.2.17-black?style=flat)
-
-<!-- VERSIONS_END -->
-
-
-  [![GitHub Sponsors](.github/sponsor.svg)](https://github.com/sponsors/QuackHack-McBlindy)
-  [![Buy Me a Coffee](.github/sponsor_coffee.svg)](https://buymeacoffee.com/quackhackmcblindy)
-  
-  <br>
-  [![Read the docs](.github/read-docs.svg)](https://quackhack-mcblindy.github.io/zigduck/)
-  <br>
-
-
-  # **A Flake For Your House**
-
-</div>
 
 A declarative, reproducible smart-home operating system (NixOS) for people who want their home automation to be as maintainable as their infrastructure.
 Zigduck home automation system brings reproducibility, version control, and natural-language control to your deployable smart home.<br>
@@ -54,7 +39,7 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
 ## **🦆🪾 Detailed project tree view**
 
 <details><summary><strong>
---> View project tree (with info)
+View project tree (with info)
 </strong></summary>
 
 
@@ -267,21 +252,18 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
 
 <br>
 
-## **Why Zigduck?**
+## **Features**
 
 - 100% declarative & **extremely** flexible
-- Smart Home in git.
-- Smart Home with **ZERO** hallucinations!
-- Runs next to/instead of Home Assistant.
-- Very fast (Rust tokio async runtime)
+- Smart Home in git with **ZERO** hallucinations.
+- **Fast!** (Rust tokio async runtime)
 - 8 Automation types (including natural language)
-- 7 Automation action types
-- 8 Automation condition types
+- 7 Automation action types, 8 Automation condition types
 - AUtomations are **optional!** smart defaults
 - Built in EPG builder and scraper.
 - Chat with your devices/media/automations/EPG, rule-based multilingual.
-- Living Scenes makes your rooms come to life
-- Dashboard (Web + Qt app) + Zigbee + Hue + Sync + Scenes + Android TV +  ...
+- Dashboard (Web + Qt app)
+- Philips Play HDMI Sync Box support.
 
 **zigduck** uses smart defaults, after defining rooms & devices --<br>
 most users don’t need to write any automations at all.<br>

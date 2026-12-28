@@ -11,10 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added `cache.py` to the `zigduck-qt` package.
 - Added a s search field to the TV guide in `zigduck-qt`.
+- Added `tv_guide_view.py` to `zigduck-qt`. Displaying program details.
 - `zigduck-qt` now uses `pkgs.makeDesktopItem` to include a `.desktop` entry. 
 
-
 ### Changed
+
+- CLI and API now both pass metadata into the Mosquitto message. 
 
 ### Fixed
 
