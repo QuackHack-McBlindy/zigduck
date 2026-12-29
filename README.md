@@ -36,6 +36,10 @@ Under the hood: zigbee2mqtt, Mosquitto, tokio/serde_json, adb and yo.<br>
 
 <br>
 
+![Zigduck](https://raw.githubusercontent.com/QuackHack-McBlindy/zigduck/refs/heads/main/Screenshots/zigduck-qt.gif)
+
+<br>
+
 ## **🦆🪾 Detailed project tree view**
 
 <details><summary><strong>
@@ -284,7 +288,7 @@ Use the <a href="https://raw.githubusercontent.com/QuackHack-McBlindy/zigduck/re
 <br>
 
 
-![Zigduck GNOME Shell extension](https://raw.githubusercontent.com/QuackHack-McBlindy/zigduck/refs/heads/main/Screenshots/zigduck-widget.gif)
+![Zigduck GNOME Shell extension](https://raw.githubusercontent.com/QuackHack-McBlindy/zigduck/refs/heads/main/Screenshots/zigduck-gnome-widget.gif)
 
 <br>
 
