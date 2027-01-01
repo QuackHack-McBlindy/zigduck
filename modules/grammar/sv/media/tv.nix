@@ -38,8 +38,8 @@ in {
           "{typ} den här [låten] i [favoriter|spellistan]"
           "{typ} till [den] [här] [låten] i [favoriter|spellistan]"
           # 🦆 says ⮞ find remote
-          "ring {typ}"
-          "hitta {typ}"
+          "(ring|hitta) {typ} i {room}"
+          "(ring|hitta) {typ}"
         ]; # 🦆 says ⮞ lists are in word > out word
         lists = { # swap 🦆 says ⮞ long list incomin' yo
           typ.values = [

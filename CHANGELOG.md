@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `cache.py` to the `zigduck-qt` package.
 - Added a s search field to the TV guide in `zigduck-qt`.
 - Added `tv_guide_view.py` to `zigduck-qt`. Displaying program details.
+- Added metadata handlers to `zigduck`.
 - `zigduck-qt` now uses `pkgs.makeDesktopItem` to include a `.desktop` entry. 
 
 ### Changed
@@ -24,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed the slow startup time of `zigduck-qt`.
 - Fixed EPG/Alarms viewport height in `zigduck-qt`.
 - Fixed alarm creation CLI argument in `zigduck-qt`.
+- Prevent metadata from triggering automations.
 - Optimized `zigduck-qt` for smaller screens.
 
 

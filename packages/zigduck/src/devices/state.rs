@@ -19,7 +19,7 @@ impl ZigduckState {
                 .unwrap_or(serde_json::Value::String(raw)),
         )
     }
-    
+
     pub fn is_any_light_on(&self) -> bool {
         self.devices.iter().any(|(name, d)| {
             matches!(d.device_type.as_str(), "light" | "hue_light")
@@ -63,6 +63,9 @@ impl ZigduckState {
         if prev.as_deref() != Some(value)
             && key != "last_updated"
             && key != "last_seen"
+            && key != "metadata"
+            && key != "client_id"
+            && key != "time"
         {
             let has_match = self.automations.state_changed.values().any(|a| {
                 a.enable && a.device == device && a.property == key
@@ -114,9 +117,22 @@ impl ZigduckState {
         device_name: &str,
         data: &Value,
     ) -> Result<(), Box<dyn std::error::Error>> {
-        // 🦆 says ⮞ skip set/availability topics
-        if device_name.ends_with("/set") || device_name.ends_with("/availability") {
-            dt_debug!("Skipping state update for {} (set/availability topic)", device_name);
+
+
+        if device_name.ends_with("/set") {
+            let real = device_name.trim_end_matches("/set");
+            if data.get("metadata").is_some() {
+                let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+                self.pending_why.write().unwrap()
+                    .insert(real.to_string(), (data.clone(), now));
+                dt_debug!("pending why stored for {} (event={})",
+                    real,
+                    data.pointer("/metadata/event_id").and_then(|v| v.as_str()).unwrap_or("?"));
+            }
+            return Ok(());
+        }
+        
+        if device_name.ends_with("/availability") {
             return Ok(());
         }
 
@@ -129,6 +145,7 @@ impl ZigduckState {
                 return Ok(());
             }
         }
+
 
         if let Some(dev) = self.config.devices.get(device_name) {
             if !dev.enable {
@@ -146,6 +163,36 @@ impl ZigduckState {
                         other => other.to_string(),
                     };
                     self.update_device_state(device_name, key, &value_str)?;
+                }
+            }
+
+            if data.get("metadata").is_none() {
+                let pending = self.pending_why.read().ok()
+                    .and_then(|m| m.get(device_name).cloned());
+                if let Some((envelope, ts_ms)) = pending {
+                    let now_ms = SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .map(|d| d.as_millis() as u64)
+                        .unwrap_or(0);
+                    if now_ms.saturating_sub(ts_ms) < 30_000 {
+                        if let Some(meta) = envelope.get("metadata") {
+                            if let Ok(meta_json) = serde_json::to_string(meta) {
+                                self.update_device_state(device_name, "metadata", &meta_json)?;
+                            }
+                        }
+                        if let Some(ip) = envelope
+                            .pointer("/metadata/actor/ip")
+                            .and_then(|v| v.as_str())
+                        {
+                            self.update_device_state(device_name, "client_id", ip)?;
+                        }
+                        if let Some(t) = envelope.get("time").and_then(|v| v.as_u64()) {
+                            self.update_device_state(device_name, "time", &t.to_string())?;
+                        }
+                    }
+                    if let Ok(mut m) = self.pending_why.write() {
+                        m.remove(device_name);
+                    }
                 }
             }
 
@@ -384,6 +431,61 @@ impl ZigduckState {
                 );
             }
             self.update_device_state(device_name, "update_available", &update_available_str)?;
+        }
+        
+        if let Some(metadata) = data.get("metadata") {
+            if !metadata.is_null() {
+                if let Ok(metadata_json) = serde_json::to_string(metadata) {
+                    self.update_device_state(device_name, "metadata", &metadata_json)?;
+                }
+            }
+        }
+        if let Some(client_id) = data["client_id"].as_str() {
+            self.update_device_state(device_name, "client_id", client_id)?;
+        }
+        if let Some(time) = data["time"].as_u64() {
+            self.update_device_state(device_name, "time", &time.to_string())?;
+        }
+
+        if data.get("metadata").is_none() {
+            let pending = self.pending_why.read().ok()
+                .and_then(|m| m.get(device_name).cloned());
+
+            if let Some((envelope, ts_ms)) = pending {
+                let now_ms = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map(|d| d.as_millis() as u64)
+                    .unwrap_or(0);
+
+                if now_ms.saturating_sub(ts_ms) < 30_000 {
+                    if let Some(meta) = envelope.get("metadata") {
+                        if let Ok(meta_json) = serde_json::to_string(meta) {
+                            self.update_device_state(device_name, "metadata", &meta_json)?;
+                        }
+                    }
+                    if let Some(ip) = envelope
+                        .pointer("/metadata/actor/ip")
+                        .and_then(|v| v.as_str())
+                    {
+                        self.update_device_state(device_name, "client_id", ip)?;
+                    }
+                    if let Some(t) = envelope.get("time").and_then(|v| v.as_u64()) {
+                        self.update_device_state(device_name, "time", &t.to_string())?;
+                    }
+                    dt_debug!(
+                        "replayed pending envelope for {} (event={})",
+                        device_name,
+                        envelope
+                            .pointer("/metadata/event_id")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("?")
+                    );
+                }
+
+                if let Ok(mut m) = self.pending_why.write() {
+                    m.remove(device_name);
+                }
+            }
         }
 
         // 🦆 says ⮞ process user-defined whitelist fields

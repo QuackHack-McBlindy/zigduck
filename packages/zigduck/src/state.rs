@@ -41,6 +41,7 @@ pub struct ZigduckState {
     pub double_click_timeout: Duration,
     pub motion_triggered: Arc<RwLock<HashMap<String, bool>>>,
     pub presence_state: Arc<RwLock<Option<bool>>>,
+    pub pending_why: Arc<RwLock<HashMap<String, (serde_json::Value, u64)>>>,
 }
 
 impl Clone for ZigduckState {
@@ -73,6 +74,7 @@ impl Clone for ZigduckState {
             double_click_timeout: self.double_click_timeout,
             motion_triggered: self.motion_triggered.clone(),
             presence_state: self.presence_state.clone(),
+            pending_why: self.pending_why.clone(),
         }
     }
 }
@@ -366,6 +368,7 @@ impl ZigduckState {
             last_button_press: Arc::new(Mutex::new(HashMap::new())),
             motion_triggered: Arc::new(RwLock::new(HashMap::new())),
             presence_state,
+            pending_why: Arc::new(RwLock::new(HashMap::new())),
         }
     }
 }
